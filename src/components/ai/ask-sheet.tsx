@@ -79,7 +79,7 @@ const STARTERS = [
   "What should we pay off or refinance first, and why?",
   "Which 0% windows are at risk, and what would fix each one?",
   "What happens if I put $500 extra toward debt each month?",
-  "Summarize our finances like I'm telling my spouse over dinner.",
+  "Summarize my finances in plain words.",
 ];
 
 export function AskSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -132,8 +132,8 @@ export function AskSheet({ open, onClose }: { open: boolean; onClose: () => void
             <Sparkles className="size-4 text-primary" /> Ask Glidepath
           </SheetTitle>
           <SheetDescription>
-            Answers grounded in your live plan and forecast — nothing leaves your
-            household&apos;s data.
+            Answers come from your own plan and forecast. Your question and a summary of
+            your numbers are sent to the AI model you picked in Settings.
           </SheetDescription>
         </SheetHeader>
 

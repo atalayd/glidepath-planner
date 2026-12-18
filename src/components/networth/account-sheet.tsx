@@ -186,7 +186,7 @@ export function AccountSheet({
                 id="account-owner"
                 value={owner}
                 onChange={(e) => setOwner(e.target.value)}
-                placeholder="Alex"
+                placeholder="Your name"
                 list="account-owners"
               />
               <datalist id="account-owners">

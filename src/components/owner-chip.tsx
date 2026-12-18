@@ -1,18 +1,13 @@
 "use client";
 
 import { useAppData } from "@/components/layout/app-shell";
-import { slotVar } from "@/lib/colors";
+import { ownerColor } from "@/lib/colors";
 import { cn } from "@/lib/utils";
 
-const OWNER_DOT: Record<string, string> = {
-  joint: "bg-owner-joint",
-};
-
-/** Person label with its identity dot. Owner colors live on chips only. */
+/** Person label with its identity dot. Names and colors come from the household's own data. */
 export function OwnerChip({ owner, className }: { owner: string; className?: string }) {
-  const { household } = useAppData();
-  const slot = household.ownerColors?.[owner];
-  const dot = OWNER_DOT[owner.toLowerCase()] ?? "bg-muted-foreground";
+  const { household, debts, accounts } = useAppData();
+  const owners = [...new Set([...debts, ...accounts, { owner }].map((item) => item.owner))].sort();
   return (
     <span
       className={cn(
@@ -22,8 +17,8 @@ export function OwnerChip({ owner, className }: { owner: string; className?: str
     >
       <span
         aria-hidden
-        className={cn("size-1.5 rounded-full", slot === undefined && dot)}
-        {...(slot !== undefined ? { style: { background: slotVar(slot) } } : {})}
+        className="size-1.5 rounded-full"
+        style={{ background: ownerColor(household, owner, owners.indexOf(owner)) }}
       />
       {owner}
     </span>

@@ -381,7 +381,7 @@ export function DebtSheet({
               id="debt-name"
               value={draft.name}
               onChange={(e) => set("name", e.target.value)}
-              placeholder="Home Depot"
+              placeholder="Store card"
             />
           </div>
 
@@ -391,7 +391,7 @@ export function DebtSheet({
               id="debt-owner"
               value={draft.owner}
               onChange={(e) => set("owner", e.target.value)}
-              placeholder="Alex"
+              placeholder="Your name"
               list="debt-owners"
             />
             <datalist id="debt-owners">
