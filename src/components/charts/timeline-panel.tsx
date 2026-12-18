@@ -122,7 +122,7 @@ export function TimelinePanel({
       <Reveal key={view.id}>
         {view.id === "gantt" && (
           <div className="overflow-x-auto">
-            <div className="min-w-[720px]">
+            <div className="sm:min-w-[720px]">
               <PayoffTimeline
                 plan={plan}
                 result={result}
