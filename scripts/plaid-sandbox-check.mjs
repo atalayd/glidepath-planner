@@ -1,15 +1,12 @@
 // Proves the Plaid credentials and product access work end-to-end against the
 // SANDBOX environment, without deploying anything. Prints no secret values.
 // Usage: node scripts/plaid-sandbox-check.mjs   (from the repo root)
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
-const require = createRequire(new URL("../functions/package.json", import.meta.url));
-const { Configuration, PlaidApi, PlaidEnvironments, Products, CountryCode, SandboxItemFireWebhookRequestWebhookCodeEnum } =
-  require("plaid");
-
+const envPath = new URL("../.env", import.meta.url);
 const env = Object.fromEntries(
-  readFileSync(new URL("../.env", import.meta.url), "utf8")
+  (existsSync(envPath) ? readFileSync(envPath, "utf8") : "")
     .split(/\r?\n/)
     .filter((line) => line.includes("=") && !line.startsWith("#"))
     .map((line) => {
@@ -25,6 +22,8 @@ if (!clientId || !secret) {
   process.exit(1);
 }
 
+const require = createRequire(new URL("../functions/package.json", import.meta.url));
+const { Configuration, PlaidApi, PlaidEnvironments, Products, CountryCode } = require("plaid");
 const plaid = new PlaidApi(
   new Configuration({
     basePath: PlaidEnvironments["sandbox"],
@@ -34,20 +33,18 @@ const plaid = new PlaidApi(
   }),
 );
 
-const trunc = (s) => `${s.slice(0, 14)}…`;
-
 // Never let an AxiosError escape — its dump would include the auth headers.
 const call = async (label, fn) => {
   try {
     return await fn();
   } catch (err) {
-    const plaidError = err?.response?.data ?? { message: err?.message ?? "unknown" };
-    console.error(`${label} FAILED:`, JSON.stringify(plaidError, null, 2));
+    const status = err?.response?.status;
+    console.error(`${label} failed${Number.isInteger(status) ? ` (HTTP ${status})` : ""}.`);
     process.exit(1);
   }
 };
 
-const link = await call("linkTokenCreate", () =>
+await call("linkTokenCreate", () =>
   plaid.linkTokenCreate({
     user: { client_user_id: "sandbox-check" },
     client_name: "Glidepath",
@@ -56,7 +53,7 @@ const link = await call("linkTokenCreate", () =>
     language: "en",
   }),
 );
-console.log("linkTokenCreate      OK", trunc(link.data.link_token));
+console.log("linkTokenCreate      OK");
 
 const publicToken = await call("sandboxPublicTokenCreate", () =>
   plaid.sandboxPublicTokenCreate({
@@ -64,19 +61,15 @@ const publicToken = await call("sandboxPublicTokenCreate", () =>
     initial_products: [Products.Liabilities, Products.Transactions],
   }),
 );
-console.log("sandbox publicToken  OK", trunc(publicToken.data.public_token));
+console.log("sandbox publicToken  OK");
 
 const exchange = await call("itemPublicTokenExchange", () =>
   plaid.itemPublicTokenExchange({ public_token: publicToken.data.public_token }),
 );
-console.log("token exchange       OK item", trunc(exchange.data.item_id));
+console.log("token exchange       OK");
 
 const balances = await call("accountsBalanceGet", () =>
   plaid.accountsBalanceGet({ access_token: exchange.data.access_token }),
 );
-console.log(`accountsBalanceGet   OK ${balances.data.accounts.length} accounts:`);
-for (const a of balances.data.accounts) {
-  console.log(`  - ${a.name} (${a.type}/${a.subtype ?? "?"})`);
-}
-void SandboxItemFireWebhookRequestWebhookCodeEnum;
+console.log(`accountsBalanceGet   OK ${balances.data.accounts.length} accounts`);
 console.log("\nPlaid sandbox check passed — credentials and product access verified.");

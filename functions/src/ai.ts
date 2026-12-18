@@ -3,9 +3,7 @@ import { defineSecret, defineString } from "firebase-functions/params";
 import { assertMember, requireAuth, requireString } from "./common";
 
 const OPENROUTER_API_KEY = defineSecret("OPENROUTER_API_KEY");
-// Routed through OpenRouter with the key the household already has; swap to
-// the Anthropic SDK + ANTHROPIC_API_KEY when a direct key exists. Free model
-// by default; the household can pick any slug in Settings (sent per request).
+// Settings can override the default model for each household.
 const AI_MODEL = defineString("AI_MODEL", { default: "openai/gpt-oss-120b:free" });
 
 const SYSTEM_PROMPT = `You are Glidepath's financial assistant. Glidepath is a personal
@@ -95,7 +93,7 @@ export const askGlidepath = onCall<AskData>(
       : { model: chosenModel };
 
     type CompletionBody = {
-      error?: { message?: string; metadata?: { retry_after_seconds?: number } };
+      error?: { metadata?: { retry_after_seconds?: number } };
       choices?: { message?: { content?: string; reasoning?: string } }[];
       usage?: { total_tokens?: number };
     };
@@ -105,31 +103,31 @@ export const askGlidepath = onCall<AskData>(
     let response!: Response;
     let data: CompletionBody | null = null;
     for (let attempt = 0; ; attempt++) {
-      response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${OPENROUTER_API_KEY.value()}`,
-        "Content-Type": "application/json",
-        "X-Title": "Glidepath",
-      },
-      body: JSON.stringify({
-        ...routing,
-        max_tokens: 4_000,
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          ...history,
-          {
-            role: "user",
-            content: `Household snapshot (JSON):\n${context}\n\nQuestion: ${question}`,
+      try {
+        response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${OPENROUTER_API_KEY.value()}`,
+            "Content-Type": "application/json",
+            "X-Title": "Glidepath",
           },
-        ],
-        }),
-      });
+          body: JSON.stringify({
+            ...routing,
+            max_tokens: 4_000,
+            messages: [
+              { role: "system", content: SYSTEM_PROMPT },
+              ...history,
+              {
+                role: "user",
+                content: `Household snapshot (JSON):\n${context}\n\nQuestion: ${question}`,
+              },
+            ],
+          }),
+        });
+      } catch {
+        throw new HttpsError("unavailable", "The AI service is unreachable. Try again later.");
+      }
       data = (await response.json().catch(() => null)) as CompletionBody | null;
-      console.log(
-        `openrouter status=${response.status} attempt=${attempt} ` +
-          `error=${data?.error?.message ?? "none"}`,
-      );
       if (response.status !== 429 || attempt >= 2) break;
       const retryAfter = Number(data?.error?.metadata?.retry_after_seconds) || 5;
       await new Promise((r) => setTimeout(r, Math.min(retryAfter, 15) * 1000));
@@ -138,7 +136,7 @@ export const askGlidepath = onCall<AskData>(
     if (!response.ok) {
       throw new HttpsError(
         "unavailable",
-        `AI request failed (${response.status}): ${data?.error?.message ?? "unknown error"}`,
+        `The AI service could not answer (HTTP ${response.status}).`,
       );
     }
 

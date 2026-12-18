@@ -1,6 +1,7 @@
 import type { Firestore } from "firebase-admin/firestore";
 import * as logger from "firebase-functions/logger";
 import { AccountSubtype, AccountType, type CreditCardLiability, type PlaidApi } from "plaid";
+import { requestPlaid } from "./common";
 
 /** Mirrors the app's accountSchema type enum (src/lib/schemas.ts). */
 type AppAccountType = "checking" | "savings" | "investment" | "credit" | "loan" | "other";
@@ -57,20 +58,19 @@ export async function syncPlaidItem(
   plaid: PlaidApi,
   item: PlaidItem,
 ): Promise<SyncCounts> {
-  const balanceRes = await plaid.accountsBalanceGet({ access_token: item.accessToken });
+  const balanceRes = await requestPlaid(() =>
+    plaid.accountsBalanceGet({ access_token: item.accessToken }),
+  );
   const accounts = balanceRes.data.accounts;
 
   let creditLiabilities: CreditCardLiability[] = [];
   try {
     const liabRes = await plaid.liabilitiesGet({ access_token: item.accessToken });
     creditLiabilities = liabRes.data.liabilities.credit ?? [];
-  } catch (err) {
+  } catch {
     // Items whose institution doesn't support liabilities throw
     // PRODUCTS_NOT_SUPPORTED; balances alone are still worth syncing.
-    logger.warn("liabilitiesGet failed; syncing balances only", {
-      itemId: item.itemId,
-      message: err instanceof Error ? err.message : String(err),
-    });
+    logger.warn("Could not refresh liabilities. Syncing balances only.");
   }
 
   const accountsCol = db.collection(`households/${item.householdId}/accounts`);
