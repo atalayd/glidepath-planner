@@ -85,12 +85,12 @@ export default function ForecastPage() {
       {tab === "table" ? (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
           <ForecastGrid plan={plan} result={result} />
-          <div className="xl:order-none">{scenarioPanel}</div>
+          <div className="order-first xl:order-none">{scenarioPanel}</div>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
           <JourneyView plan={plan} result={result} />
-          <div className="min-w-0 xl:sticky xl:top-4 xl:self-start">{scenarioPanel}</div>
+          <div className="order-first min-w-0 xl:sticky xl:top-4 xl:order-none xl:self-start">{scenarioPanel}</div>
         </div>
       )}
     </div>
