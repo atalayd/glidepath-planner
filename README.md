@@ -1,65 +1,66 @@
 # Glidepath
 
-Glidepath is a personal finance planner for paying off 0% APR credit cards before their promo windows close.
+Glidepath is a personal finance app that keeps your cards, loans, bills and savings in one place and shows you when you'll be debt-free.
 
-I built it because my budgeting spreadsheet couldn't model one thing: when a card is paid off, its monthly payment is free to go to the next card. Glidepath simulates that month by month and shows which cards will miss their deadline, and the payment that would fix each one.
+You sign in with Google and add what you owe, earn and spend. Glidepath forecasts the months ahead, warns you before a 0% APR offer runs out, and has an AI assistant that answers questions from your own numbers.
 
-![Forecast page with sample data](docs/forecast.png)
+![Dashboard showing cash over the next 60 days and upcoming payments](docs/dashboard.png)
 
-*Sample data.*
+## What you can do
 
-## What it does
+| | |
+| --- | --- |
+| Track debts | Credit cards, mortgage, car and personal loans, with balances, payments and due dates |
+| Beat 0% APR deadlines | See which cards will be paid off in time, and the monthly payment that fixes the ones that won't |
+| Plan cash flow | Income, bills and expenses on a calendar, with a warning before an account runs short |
+| Follow net worth | Savings, investments and property minus everything you owe, charted over time |
+| Try a scenario | Add an extra payment, a big purchase or a new loan and watch the debt-free date move |
+| Ask the AI | "What should I pay off first?" or "Summarize my month", answered with your figures and charts |
 
-- Draws each card as a bar from today to its projected payoff, with the 0% deadline marked. A card that won't make it shows the monthly payment it needs.
-- Forecasts every month in a table and tracks freed payments as they move between cards. The table exports to CSV.
-- Compares payoff strategies and extra payments, and lets you add planned purchases, new cards and loans to see their effect.
-- Lists upcoming bills and paydays per account, and suggests transfers when an account would run short.
-- Tracks net worth, with optional balance sync through Plaid.
-- Answers questions about your own numbers through an optional OpenRouter model.
+Enter balances by hand, import a spreadsheet, or connect a bank through Plaid to update them.
+
+| Debts | Forecast | Net worth |
+| --- | --- | --- |
+| ![Cards and loans](docs/debts.png) | ![Debt payoff forecast](docs/forecast.png) | ![Net worth over time](docs/net-worth.png) |
+
+*All screenshots use made-up data.*
 
 ## How it works
 
-The forecast engine in `src/engine` is plain TypeScript with no React or Firebase imports. It stores money as integer cents, uses absolute months, and never reads the clock, so the same input always gives the same forecast. Most of the test suite covers the engine and the helpers around it.
+```mermaid
+flowchart LR
+  You[Your balances, bills and income] --> DB[(Your private household)]
+  Bank[Bank sync through Plaid, optional] --> DB
+  DB --> Engine[Forecast engine]
+  Engine --> App[Dashboard, deadlines and scenarios]
+  Engine --> AI[AI assistant]
+```
 
-The app is a static Next.js export. Firebase handles Google sign-in and Firestore stores the data. The rules in `firestore.rules` limit each household to its members. Plaid and OpenRouter calls run in Cloud Functions, so their keys and the bank access tokens never reach the browser.
+When a card is paid off, its monthly payment moves to the card with the next 0% deadline. The forecast engine repeats that month by month until every card is clear.
 
-| Path | Contents |
-| --- | --- |
-| `src/engine` | Payoff simulation and payment schedule |
-| `src/lib` | Data schemas, mapping to the engine, transfer planning |
-| `src/app`, `src/components` | Pages and UI |
-| `functions` | Plaid sync and the AI endpoint |
+## Privacy
 
-## Run it
+- Each account gets its own household. Database rules only let its members read or change it.
+- Bank access tokens and API keys stay on the server and never reach the browser.
+- When you ask the AI a question, a summary of your finances goes to the model you picked through OpenRouter. If you don't use the assistant, nothing is sent.
 
-You need Node 20 or later, pnpm, and a Firebase project with Google sign-in and Firestore enabled.
+## Run it yourself
+
+You need Node 20 or later, pnpm, and a Firebase project with Google sign-in and Firestore turned on.
 
 ```sh
 pnpm install
-cp .env.example .env.local   # fill in your Firebase web app config
+cp .env.example .env.local   # add your Firebase web app config
 pnpm dev                     # http://localhost:3000
 ```
 
-```sh
-pnpm typecheck
-pnpm test
-pnpm build                   # static export to out/
-```
+Run the checks with `pnpm typecheck` and `pnpm test`.
 
-Plaid and the AI assistant need the functions deployed, which requires Firebase's Blaze plan and three secrets: `PLAID_CLIENT_ID`, `PLAID_SECRET` and `OPENROUTER_API_KEY`.
+Bank sync and the AI assistant run in Cloud Functions. Deploying them needs Firebase's Blaze plan and three secrets: `PLAID_CLIENT_ID`, `PLAID_SECRET` and `OPENROUTER_API_KEY`.
 
-## Importing a workbook
+## Good to know
 
-The import page reads the first sheet of an `.xlsx` file in the browser. Row 1 is a header, and each table ends at a row that starts with "Total".
+- Bank sync updates balances. It doesn't import transactions; monthly spending check-ins are loaded from a JSON file.
+- The payoff forecast doesn't add card interest. It shows whether a balance clears inside its 0% window.
 
-- Columns A to H: card, balance, 0% months left, limit, owner, paid from, due day, payment
-- Columns J to M: bill, paid from, due day, amount
-
-## Limitations
-
-- Card interest is not simulated. The engine tells you whether a balance clears inside its 0% window and how much is left if it doesn't.
-- Plaid doesn't report promo end dates, so you enter those yourself.
-
-## Stack
-
-Next.js 16, React 19, TypeScript, Tailwind CSS 4, Recharts, Firebase, Plaid, Vitest
+Built with Next.js, TypeScript, Tailwind CSS, Firebase, Plaid, Recharts and Vitest. The forecast engine is in `src/engine`.
