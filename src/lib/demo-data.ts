@@ -3,6 +3,7 @@ import { isoAddDays, isoOnDay } from "@/engine/day";
 import type {
   Account, Checkin, Debt, Expense, Household, Income, PlannedEvent, Snapshot, Tag,
 } from "@/lib/schemas";
+import { demoCheckin } from "@/lib/demo-checkin";
 import { currentYearMonth } from "@/lib/toPlan";
 import { currentIsoDate } from "@/lib/toSchedule";
 
@@ -106,6 +107,6 @@ export function createDemoData(now = new Date()) {
       liabilitiesCents: liabilities + monthsAgo * monthlyPayments,
     };
   });
-  const checkins: Checkin[] = [];
+  const checkins: Checkin[] = [demoCheckin(month, debts, createdAt)];
   return { household, debts, incomes, expenses, tags, planned, accounts, snapshots, checkins };
 }
