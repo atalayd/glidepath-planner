@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { importSeed } from "@/lib/db";
 import { demoMode } from "@/lib/firebase";
+import { monthLabel } from "@/lib/format";
 import { formatCents, parseDollarsToCents } from "@/lib/money";
 import { parseWorkbook, type ParsedWorkbook } from "@/lib/parse-workbook";
 import { currentYearMonth } from "@/lib/toPlan";
@@ -141,7 +142,7 @@ export default function ImportPage() {
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {card.owner} · {formatCents(card.paymentCents)}/mo
-                  {card.promoEndMonth && ` · 0% through ${card.promoEndMonth}`}
+                  {card.promoEndMonth && ` · 0% through ${monthLabel(card.promoEndMonth)}`}
                 </p>
               </li>
             ))}
