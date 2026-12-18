@@ -31,7 +31,9 @@ type Step = {
   /** Running total after this step. */
   runningCents: number;
   note: string | null;
-  fill: string;
+  // Not named "fill": Recharts paints every bar in a row with a row-level fill,
+  // which would color the invisible base bars too.
+  color: string;
   /** Stacked-bar geometry in dollars: invisible bases + visible deltas. */
   baseUp: number;
   deltaUp: number;
@@ -41,7 +43,7 @@ type Step = {
   labelDown: string;
 };
 
-type RawStep = Pick<Step, "name" | "kind" | "amountCents" | "note" | "fill">;
+type RawStep = Pick<Step, "name" | "kind" | "amountCents" | "note" | "color">;
 
 function capitalize(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
@@ -103,13 +105,13 @@ export function CashWaterfall({ className }: { className?: string }): ReactEleme
     if (incomeTotal === 0 && sorted.length === 0 && cardCents === 0) return [];
 
     const raw: RawStep[] = [
-      { name: "Income", kind: "income", amountCents: incomeTotal, note: null, fill: "var(--primary)" },
+      { name: "Income", kind: "income", amountCents: incomeTotal, note: null, color: "var(--primary)" },
       ...head.map(([cat, cents], i) => ({
         name: capitalize(cat),
         kind: "deduction" as const,
         amountCents: cents,
         note: null,
-        fill: categoryColor(household, cat, i),
+        color: categoryColor(household, cat, i),
       })),
     ];
     if (otherCents > 0) {
@@ -118,7 +120,7 @@ export function CashWaterfall({ className }: { className?: string }): ReactEleme
         kind: "deduction",
         amountCents: otherCents,
         note: "smaller categories",
-        fill: MUTED_SERIES,
+        color: MUTED_SERIES,
       });
     }
     if (cardCents > 0) {
@@ -130,7 +132,7 @@ export function CashWaterfall({ className }: { className?: string }): ReactEleme
           household.extraMonthlyCents > 0
             ? `card payments incl. ${formatCents(household.extraMonthlyCents)} extra`
             : "card payments",
-        fill: MUTED_SERIES,
+        color: MUTED_SERIES,
       });
     }
 
@@ -147,7 +149,7 @@ export function CashWaterfall({ className }: { className?: string }): ReactEleme
           kind: "result",
           amountCents: running,
           note: "left for debt each month",
-          fill: running >= 0 ? "var(--status-good)" : "var(--status-crit)",
+          color: running >= 0 ? "var(--status-good)" : "var(--status-crit)",
         },
         0,
         running,
@@ -225,7 +227,7 @@ export function CashWaterfall({ className }: { className?: string }): ReactEleme
           <Bar dataKey="baseUp" stackId="w" fill="transparent" isAnimationActive={false} maxBarSize={24} />
           <Bar dataKey="deltaUp" stackId="w" isAnimationActive={false} maxBarSize={24} radius={[4, 4, 0, 0]}>
             {data.map((d, i) => (
-              <Cell key={`${d.name}-${i}`} fill={d.fill} />
+              <Cell key={`${d.name}-${i}`} fill={d.color} />
             ))}
             <LabelList
               dataKey="labelUp"
@@ -238,7 +240,7 @@ export function CashWaterfall({ className }: { className?: string }): ReactEleme
           <Bar dataKey="baseNeg" stackId="w" fill="transparent" isAnimationActive={false} maxBarSize={24} />
           <Bar dataKey="deltaNeg" stackId="w" isAnimationActive={false} maxBarSize={24} radius={[0, 0, 4, 4]}>
             {data.map((d, i) => (
-              <Cell key={`${d.name}-${i}`} fill={d.fill} />
+              <Cell key={`${d.name}-${i}`} fill={d.color} />
             ))}
             <LabelList
               dataKey="labelDown"
