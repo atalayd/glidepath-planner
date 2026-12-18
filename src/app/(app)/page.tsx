@@ -13,6 +13,7 @@ import { DebtSheet } from "@/components/debts/debt-sheet";
 import { useAppData } from "@/components/layout/app-shell";
 import type { Debt } from "@/lib/schemas";
 import { StatTile } from "@/components/stat-tile";
+import { AnimatedMonth, AnimatedNumber } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
 import { useForecast } from "@/hooks/useForecast";
 import { monthLabel, monthsBetween } from "@/lib/format";
@@ -137,24 +138,24 @@ export default function DashboardPage() {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatTile
           label="Total card debt"
-          value={formatCentsWhole(totalDebt)}
+          value={<AnimatedNumber value={totalDebt} format={formatCentsWhole} />}
           hint={`across ${plan.cards.filter((c) => c.balanceCents > 0).length} cards`}
           spark={debtSpark}
         />
         <StatTile
           label="Monthly card budget"
-          value={formatCents(budget)}
+          value={<AnimatedNumber value={budget} format={formatCents} />}
           hint={`of ${formatCentsWhole(plan.incomeCents)} income`}
         />
         <StatTile
           label="Freed up this month"
-          value={`${formatCents(freedNow)}/mo`}
+          value={<AnimatedNumber value={freedNow} format={(v) => `${formatCents(v)}/mo`} />}
           hint="payments from cards you already cleared"
           spark={freedSpark}
         />
         <StatTile
           label="Card payoff date"
-          value={result.debtFreeMonth ? monthLabel(result.debtFreeMonth) : "—"}
+          value={result.debtFreeMonth ? <AnimatedMonth month={result.debtFreeMonth} /> : "—"}
           hint={
             result.debtFreeMonth
               ? `in ${monthsBetween(plan.startMonth, result.debtFreeMonth)} months`

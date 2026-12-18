@@ -2,8 +2,9 @@
 
 import { ArrowDown, ArrowUp } from "lucide-react";
 import type { ForecastResult, PlanInput, Strategy } from "@/engine";
+import { AnimatedMonth } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
-import { monthLabel, monthsBetween } from "@/lib/format";
+import { monthsBetween } from "@/lib/format";
 import { formatCents } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -167,7 +168,7 @@ export function ScenarioPanel({
         <div className="flex justify-between">
           <span className="text-muted-foreground">Card payoff</span>
           <span className="tnum font-medium">
-            {current.debtFreeMonth ? monthLabel(current.debtFreeMonth) : "—"}
+            {current.debtFreeMonth ? <AnimatedMonth month={current.debtFreeMonth} /> : "—"}
             {deltaMonths !== 0 && (
               <span className={cn("ml-1.5", deltaMonths > 0 ? "text-status-good" : "text-status-crit")}>
                 {deltaMonths > 0 ? `${deltaMonths} mo sooner` : `${-deltaMonths} mo later`}

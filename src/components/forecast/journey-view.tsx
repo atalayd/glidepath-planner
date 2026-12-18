@@ -6,9 +6,10 @@ import type { ReactElement, ReactNode } from "react";
 import { JourneyChart } from "@/components/forecast/journey-chart";
 import { JourneyTimeline, type Milestone } from "@/components/forecast/journey-timeline";
 import { Button } from "@/components/ui/button";
+import { AnimatedMonth, AnimatedNumber } from "@/components/ui/animated-number";
 import { CountUp, Reveal } from "@/components/ui/reveal";
 import type { ForecastResult, PlanInput } from "@/engine";
-import { ymFromIndex, ymIndex } from "@/engine";
+import { ymIndex } from "@/engine";
 import { monthLabel, monthsBetween } from "@/lib/format";
 import { formatCents, formatCentsWhole } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -167,7 +168,7 @@ export function JourneyView({
             label="Card payoff date"
             value={
               debtFree ? (
-                <CountUp value={ymIndex(debtFree)} format={(v) => monthLabel(ymFromIndex(v))} />
+                <AnimatedMonth month={debtFree} />
               ) : (
                 "—"
               )
@@ -182,7 +183,7 @@ export function JourneyView({
         <Reveal delay={0.06} className="h-full">
           <Kpi
             label="Card debt remaining"
-            value={<CountUp value={totalDebt} format={formatCentsWhole} />}
+            value={<AnimatedNumber value={totalDebt} format={formatCentsWhole} />}
             hint={`across ${activeCards.length} card${activeCards.length === 1 ? "" : "s"}`}
           />
         </Reveal>
@@ -206,7 +207,7 @@ export function JourneyView({
         <Reveal delay={0.18} className="h-full">
           <Kpi
             label="Redirected payments"
-            value={<CountUp value={cascadeCents} format={(v) => `${formatCents(v)}/mo`} />}
+            value={<AnimatedNumber value={cascadeCents} format={(v) => `${formatCents(v)}/mo`} />}
             hint="reused in the final month"
           />
         </Reveal>

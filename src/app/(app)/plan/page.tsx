@@ -6,12 +6,13 @@ import { EventRow, missCount } from "@/components/plan/event-row";
 import { EventSheet } from "@/components/plan/event-sheet";
 import { useAppData } from "@/components/layout/app-shell";
 import { StatTile } from "@/components/stat-tile";
+import { AnimatedMonth } from "@/components/ui/animated-number";
 import { TagChip } from "@/components/tags/tag-chip";
 import { Button } from "@/components/ui/button";
 import { useForecast } from "@/hooks/useForecast";
 import { simulate } from "@/engine";
 import { updateItem } from "@/lib/db";
-import { monthLabel, monthsBetween } from "@/lib/format";
+import { monthsBetween } from "@/lib/format";
 import { formatCents } from "@/lib/money";
 import type { PlannedEvent } from "@/lib/schemas";
 
@@ -80,7 +81,7 @@ export default function PlanPage() {
       <div className="grid gap-3 sm:grid-cols-3">
         <StatTile
           label="Card payoff with plan"
-          value={result.debtFreeMonth ? monthLabel(result.debtFreeMonth) : "—"}
+          value={result.debtFreeMonth ? <AnimatedMonth month={result.debtFreeMonth} /> : "—"}
           hint={
             deltaMonths !== 0
               ? `${Math.abs(deltaMonths)} mo ${deltaMonths > 0 ? "later" : "sooner"} than without`
@@ -90,7 +91,7 @@ export default function PlanPage() {
         />
         <StatTile
           label="Without planned events"
-          value={withoutEvents.debtFreeMonth ? monthLabel(withoutEvents.debtFreeMonth) : "—"}
+          value={withoutEvents.debtFreeMonth ? <AnimatedMonth month={withoutEvents.debtFreeMonth} /> : "—"}
         />
         <StatTile
           label="0% windows missed"

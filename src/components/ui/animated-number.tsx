@@ -2,6 +2,8 @@
 
 import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from "motion/react";
 import { useEffect, useState, type ReactElement } from "react";
+import { ymFromIndex, ymIndex, type YearMonth } from "@/engine";
+import { monthLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /**
@@ -33,4 +35,9 @@ export function AnimatedNumber({
   }, [value, reduced, motionValue]);
 
   return <span className={cn("tnum", className)}>{format(shown)}</span>;
+}
+
+/** A month label that steps through the months in between when the date moves. */
+export function AnimatedMonth({ month }: { month: YearMonth }): ReactElement {
+  return <AnimatedNumber value={ymIndex(month)} format={(v) => monthLabel(ymFromIndex(v))} />;
 }
