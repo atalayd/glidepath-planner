@@ -207,7 +207,7 @@ export default function SettingsPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
         <p className="text-sm text-muted-foreground">
-          {demoMode ? "Try the display settings. Bank sync and AI are off in this demo." : "Preferences apply to everyone in your household."}
+          {demoMode ? "In the demo, the assistant answers set questions and bank sync is off. Display settings work." : "Preferences apply to everyone in your household."}
         </p>
       </div>
       {!demoMode && <AiModelSection />}

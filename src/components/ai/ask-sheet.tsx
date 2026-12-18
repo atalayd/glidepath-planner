@@ -1,6 +1,7 @@
 "use client";
 
 import { Send, Sparkles } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { useRef, useState } from "react";
 import { useAppData } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,8 @@ import {
 import { AiChart, parseChartSpec } from "@/components/ai/ai-chart";
 import { useForecast } from "@/hooks/useForecast";
 import { buildAiContext } from "@/lib/ai-context";
-import { callable } from "@/lib/firebase";
+import { DEMO_QUESTIONS, demoAnswer, loanPaymentsNow } from "@/lib/demo-answers";
+import { callable, demoMode } from "@/lib/firebase";
 import { cn } from "@/lib/utils";
 
 const askGlidepath = callable<
@@ -66,10 +68,10 @@ function AnswerBlocks({ text }: { text: string }) {
 
 function friendlyError(message: string): string {
   if (/429|rate/i.test(message)) {
-    return "The free model is busy right now — try again in a minute, or pick another model in Settings.";
+    return "The free model is busy right now. Try again in a minute, or pick another model in Settings.";
   }
   if (/404/.test(message)) {
-    return `${message} — pick a different model in Settings.`;
+    return `${message} Pick a different model in Settings.`;
   }
   return message;
 }
@@ -89,6 +91,23 @@ export function AskSheet({ open, onClose }: { open: boolean; onClose: () => void
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+
+  const scrollToEnd = () =>
+    requestAnimationFrame(() =>
+      scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }),
+    );
+
+  const askDemo = (question: (typeof DEMO_QUESTIONS)[number]) => {
+    const answer = demoAnswer(question.id, plan, result, loanPaymentsNow(debts, plan.startMonth));
+    setMessages((m) => [
+      ...m,
+      { role: "user", content: question.text },
+      { role: "assistant", content: answer },
+    ]);
+    scrollToEnd();
+  };
+  const unasked = DEMO_QUESTIONS.filter((q) => !messages.some((m) => m.content === q.text));
 
   const ask = async (question: string) => {
     const trimmed = question.trim();
@@ -117,9 +136,7 @@ export function AskSheet({ open, onClose }: { open: boolean; onClose: () => void
       setError(friendlyError(e instanceof Error ? e.message : "Something went wrong"));
     } finally {
       setBusy(false);
-      requestAnimationFrame(() =>
-        scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" }),
-      );
+      scrollToEnd();
     }
   };
 
@@ -131,13 +148,14 @@ export function AskSheet({ open, onClose }: { open: boolean; onClose: () => void
             <Sparkles className="size-4 text-primary" /> Ask Glidepath
           </SheetTitle>
           <SheetDescription>
-            Answers come from your own plan and forecast. Your question and a summary of
-            your numbers are sent to the AI model you picked in Settings.
+            {demoMode
+              ? "This demo has no AI key, so the assistant answers the questions below with plain arithmetic on the sample household's forecast. With your own key you can ask anything."
+              : "Answers come from your own plan and forecast. Your question and a summary of your numbers are sent to the AI model you picked in Settings."}
           </SheetDescription>
         </SheetHeader>
 
         <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
-          {messages.length === 0 && (
+          {messages.length === 0 && !demoMode && (
             <div className="space-y-2 pt-4">
               <p className="text-xs font-medium text-muted-foreground">Try asking</p>
               {STARTERS.map((s) => (
@@ -153,8 +171,15 @@ export function AskSheet({ open, onClose }: { open: boolean; onClose: () => void
             </div>
           )}
           {messages.map((m, i) => (
-            <div
+            <motion.div
               key={`${i}-${m.role}`}
+              initial={reduced ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: 0.25,
+                ease: [0.23, 1, 0.32, 1],
+                delay: m.role === "assistant" && demoMode ? 0.15 : 0,
+              }}
               className={cn(
                 "max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm",
                 m.role === "user"
@@ -163,8 +188,25 @@ export function AskSheet({ open, onClose }: { open: boolean; onClose: () => void
               )}
             >
               {m.role === "assistant" ? <AnswerBlocks text={m.content} /> : m.content}
-            </div>
+            </motion.div>
           ))}
+          {demoMode && unasked.length > 0 && (
+            <div className="space-y-2 pt-2">
+              <p className="text-xs font-medium text-muted-foreground">
+                {messages.length === 0 ? "Pick a question" : "Ask another"}
+              </p>
+              {unasked.map((q) => (
+                <button
+                  key={q.id}
+                  type="button"
+                  onClick={() => askDemo(q)}
+                  className="block w-full rounded-xl border px-3 py-2 text-left text-sm text-muted-foreground transition-colors hover:bg-secondary/40 hover:text-foreground active:scale-[0.99]"
+                >
+                  {q.text}
+                </button>
+              ))}
+            </div>
+          )}
           {busy && (
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <Sparkles className="size-3.5 animate-pulse text-primary" /> thinking…
@@ -189,9 +231,10 @@ export function AskSheet({ open, onClose }: { open: boolean; onClose: () => void
                 void ask(input);
               }
             }}
-            placeholder="Ask about your plan…"
+            placeholder={demoMode ? "Typed questions need your own AI key." : "Ask about your plan…"}
+            disabled={demoMode}
             rows={2}
-            className="flex-1 resize-none rounded-xl border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="flex-1 resize-none rounded-xl border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60"
           />
           <Button type="submit" size="icon" disabled={busy || !input.trim()} aria-label="Send">
             <Send className="size-4" />

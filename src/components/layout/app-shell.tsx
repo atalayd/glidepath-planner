@@ -120,20 +120,16 @@ function Sidebar({ user }: { user: User }) {
           );
         })}
       </nav>
-      {!demoMode && (
-        <>
-          <button
-            aria-label="Ask Glidepath"
-            type="button"
-            onClick={() => setAskOpen(true)}
-            className="mb-2 flex items-center gap-3 rounded-lg border border-primary/25 bg-primary/[0.06] px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/10"
-          >
-            <Sparkles className="size-4.5 shrink-0" />
-            <span className="hidden lg:block">Ask Glidepath</span>
-          </button>
-          <AskSheet open={askOpen} onClose={() => setAskOpen(false)} />
-        </>
-      )}
+      <button
+        aria-label="Ask Glidepath"
+        type="button"
+        onClick={() => setAskOpen(true)}
+        className="mb-2 flex items-center gap-3 rounded-lg border border-primary/25 bg-primary/[0.06] px-3 py-2 text-sm font-medium text-primary transition-[background-color,transform] duration-150 hover:bg-primary/10 active:scale-[0.97]"
+      >
+        <Sparkles className="size-4.5 shrink-0" />
+        <span className="hidden lg:block">Ask Glidepath</span>
+      </button>
+      <AskSheet open={askOpen} onClose={() => setAskOpen(false)} />
       <div className="flex flex-col items-center gap-1 lg:flex-row lg:justify-between lg:px-1">
         <div className="hidden min-w-0 items-center gap-2 lg:flex">
           {user.photoURL ? (
