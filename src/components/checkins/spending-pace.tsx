@@ -67,7 +67,7 @@ export function SpendingPace({
               minTickGap={36}
             />
             <YAxis
-              tickFormatter={(v: number) => (v === 0 ? "$0" : `$${Math.round(v / 1000)}k`)}
+              tickFormatter={(v: number) => (v < 1000 ? `$${Math.round(v)}` : `$${Math.round(v / 100) / 10}k`)}
               tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
               axisLine={false}
               tickLine={false}
