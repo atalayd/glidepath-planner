@@ -135,8 +135,12 @@ type RawEvent = Omit<ScheduleEvent, "balanceAfterCents">;
 
 const sum = (values: number[]): number => values.reduce((total, value) => total + value, 0);
 
-function occurrencesOf(item: ScheduleItem, asOf: IsoDate, horizonEnd: IsoDate): Occurrence[] {
-  const validNext = item.nextDue !== null && item.nextDue.date > asOf ? item.nextDue : null;
+function occurrencesOf(
+  item: ScheduleItem,
+  asOf: IsoDate,
+  horizonEnd: IsoDate,
+  validNext: ScheduleItem["nextDue"],
+): Occurrence[] {
   const found: Occurrence[] = [];
 
   if (item.dueDay !== null) {
@@ -312,8 +316,14 @@ export function buildSchedule(input: ScheduleInput): ScheduleResult {
   const raw: RawEvent[] = [];
   for (const item of items) {
     const account = item.accountId === null ? undefined : accountById.get(item.accountId);
-    if (account === undefined || (item.dueDay === null && item.nextDue === null)) {
-      const amountCents = Math.max(item.amountCents, item.nextDue?.amountCents ?? 0);
+    // A balance cannot have been read in the future; a later date is a timezone slip.
+    const asOf = account && account.asOf < today ? account.asOf : today;
+    const validNext = account && item.nextDue && item.nextDue.date <= asOf ? null : item.nextDue;
+    if (account === undefined || (item.dueDay === null && validNext === null)) {
+      const amountCents = Math.max(
+        item.amountCents,
+        validNext?.amountCents ?? (item.payInFull ? item.remainingCents ?? 0 : 0),
+      );
       if (amountCents > 0) {
         unscheduled.push({
           itemId: item.id,
@@ -326,9 +336,7 @@ export function buildSchedule(input: ScheduleInput): ScheduleResult {
       continue;
     }
     const sign = item.kind === "income" ? 1 : -1;
-    // A balance cannot have been read in the future; a later date is a timezone slip.
-    const asOf = account.asOf > today ? today : account.asOf;
-    for (const p of paymentsOf(item, occurrencesOf(item, asOf, horizonEnd))) {
+    for (const p of paymentsOf(item, occurrencesOf(item, asOf, horizonEnd, validNext))) {
       if (p.cents === 0) continue;
       raw.push({
         key: `${item.id}:${p.date}`,
