@@ -1,69 +1,79 @@
 "use client";
 
-import type { User } from "firebase/auth";
-import {
-  collection,
-  doc,
-  getDoc,
-  onSnapshot,
-  setDoc,
-} from "firebase/firestore";
+import { collection, doc, onSnapshot, runTransaction } from "firebase/firestore";
 import { useEffect, useState } from "react";
-import { db } from "@/lib/firebase";
+import type { AppUser } from "@/hooks/useAuth";
+import { watchDemo } from "@/lib/demo";
+import { demoMode, getDatabase } from "@/lib/firebase";
 import { householdConverter, userProfileSchema, type Household } from "@/lib/schemas";
 
-async function ensureHousehold(user: User): Promise<string> {
+async function ensureHousehold(user: AppUser): Promise<string> {
+  const db = getDatabase();
   const userRef = doc(db, "users", user.uid);
-  const snapshot = await getDoc(userRef);
-  if (snapshot.exists()) {
-    const profile = userProfileSchema.parse(snapshot.data());
-    if (profile.defaultHouseholdId) return profile.defaultHouseholdId;
-  }
+  // First sign-in can race in two tabs. Create the household and profile together.
+  return runTransaction(db, async (transaction) => {
+    const snapshot = await transaction.get(userRef);
+    if (snapshot.exists()) {
+      const profile = userProfileSchema.parse(snapshot.data());
+      if (profile.defaultHouseholdId) return profile.defaultHouseholdId;
+    }
 
-  const householdRef = doc(collection(db, "households"));
-  await setDoc(householdRef, {
-    name: "My household",
-    memberUids: [user.uid],
-    currency: "USD",
-    strategy: "deadline-first",
-    manualPriority: [],
-    extraMonthlyCents: 0,
-    createdAt: Date.now(),
+    const householdRef = doc(collection(db, "households"));
+    transaction.set(householdRef, {
+      name: "My household",
+      memberUids: [user.uid],
+      currency: "USD",
+      strategy: "deadline-first",
+      manualPriority: [],
+      extraMonthlyCents: 0,
+      createdAt: Date.now(),
+    });
+    transaction.set(userRef, {
+      displayName: user.displayName ?? "",
+      defaultHouseholdId: householdRef.id,
+    });
+    return householdRef.id;
   });
-  await setDoc(userRef, {
-    displayName: user.displayName ?? "",
-    defaultHouseholdId: householdRef.id,
-  });
-  return householdRef.id;
 }
 
-export function useHousehold(user: User | null): {
+export function useHousehold(user: AppUser | null): {
   household: Household | null;
   loading: boolean;
+  error: string | null;
 } {
-  const [household, setHousehold] = useState<Household | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [result, setResult] = useState<{
+    uid: string;
+    household: Household | null;
+    error: string | null;
+  } | null>(null);
 
   useEffect(() => {
-    if (!user) {
-      setHousehold(null);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
+    if (!user) return;
+    const { uid } = user;
+    const receive = (household: Household) => setResult({ uid, household, error: null });
+    if (demoMode) return watchDemo("household", receive);
+
     let unsubscribe: (() => void) | undefined;
     let cancelled = false;
-
+    const fail = () => {
+      if (!cancelled) setResult({ uid, household: null, error: "Could not load your household." });
+    };
     void ensureHousehold(user).then((householdId) => {
       if (cancelled) return;
       unsubscribe = onSnapshot(
-        doc(db, "households", householdId).withConverter(householdConverter),
+        doc(getDatabase(), "households", householdId).withConverter(householdConverter),
         (snapshot) => {
-          setHousehold(snapshot.data() ?? null);
-          setLoading(false);
+          try {
+            const household = snapshot.data();
+            if (household) receive(household);
+            else fail();
+          } catch {
+            fail();
+          }
         },
+        fail,
       );
-    });
+    }).catch(fail);
 
     return () => {
       cancelled = true;
@@ -71,5 +81,8 @@ export function useHousehold(user: User | null): {
     };
   }, [user]);
 
-  return { household, loading };
+  if (!user || !result || result.uid !== user.uid) {
+    return { household: null, loading: !!user, error: null };
+  }
+  return { household: result.household, loading: false, error: result.error };
 }

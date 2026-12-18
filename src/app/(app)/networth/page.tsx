@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { useEffect, useMemo, useState, type ReactElement } from "react";
 import { useAppData } from "@/components/layout/app-shell";
 import { AccountSheet } from "@/components/networth/account-sheet";
 import { NetWorthChart } from "@/components/networth/networth-chart";
@@ -10,17 +10,12 @@ import { OwnerChip } from "@/components/owner-chip";
 import { StatTile } from "@/components/stat-tile";
 import { Button } from "@/components/ui/button";
 import { useCollection } from "@/hooks/useCollection";
+import { useToday } from "@/hooks/useToday";
 import { writeSnapshot } from "@/lib/db";
+import { demoMode } from "@/lib/firebase";
 import { formatCents, formatCentsWhole } from "@/lib/money";
+import { netWorthSummary } from "@/lib/net-worth";
 import { snapshotConverter, type Account } from "@/lib/schemas";
-
-const ASSET_TYPES = new Set<Account["type"]>([
-  "checking",
-  "savings",
-  "investment",
-  "property",
-  "other",
-]);
 
 const TYPE_LABEL: Record<Account["type"], string> = {
   checking: "Checking",
@@ -57,21 +52,10 @@ export default function NetWorthPage(): ReactElement {
   const [editing, setEditing] = useState<Account | null>(null);
   const [open, setOpen] = useState(false);
 
-  const activeAccounts = accounts.filter((a) => a.active);
-  const assetAccounts = activeAccounts
-    .filter((a) => ASSET_TYPES.has(a.type))
-    .sort((a, b) => b.balanceCents - a.balanceCents);
-  const liabilityAccounts = activeAccounts
-    .filter((a) => !ASSET_TYPES.has(a.type))
-    .sort((a, b) => b.balanceCents - a.balanceCents);
-  const inactiveAccounts = accounts.filter((a) => !a.active);
-  const activeDebts = debts.filter((d) => d.active);
-
-  const assets = assetAccounts.reduce((s, a) => s + a.balanceCents, 0);
-  const accountLiabilities = liabilityAccounts.reduce((s, a) => s + a.balanceCents, 0);
-  const debtLiabilities = activeDebts.reduce((s, d) => s + d.balanceCents, 0);
-  const liabilities = accountLiabilities + debtLiabilities;
-  const netWorth = assets - liabilities;
+  const {
+    assetAccounts, liabilityAccounts, inactiveAccounts, planDebts,
+    assets, accountLiabilities, liabilities, netWorth,
+  } = netWorthSummary(accounts, debts);
 
   const owners = useMemo(
     () =>
@@ -79,17 +63,18 @@ export default function NetWorthPage(): ReactElement {
     [debts, accounts],
   );
 
-  // Upsert today's snapshot at most once per mount; setDoc keeps repeat visits idempotent.
-  const wrote = useRef(false);
+  // Update the same daily point after edits, including deletion of the last balance.
+  const today = useToday();
+  const [saveFailed, setSaveFailed] = useState(false);
+  const shouldSave = accounts.length + debts.length > 0 || snapshots.data.some((s) => s.id === today);
   useEffect(() => {
-    if (wrote.current || accounts.length + debts.length === 0) return;
-    wrote.current = true;
-    const now = new Date();
-    const dayId = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
-      now.getDate(),
-    ).padStart(2, "0")}`;
-    void writeSnapshot(household.id, dayId, { assetsCents: assets, liabilitiesCents: liabilities });
-  }, [household.id, accounts.length, debts.length, assets, liabilities]);
+    if (!shouldSave) return;
+    let cancelled = false;
+    void writeSnapshot(household.id, today, { assetsCents: assets, liabilitiesCents: liabilities })
+      .then(() => { if (!cancelled) setSaveFailed(false); })
+      .catch(() => { if (!cancelled) setSaveFailed(true); });
+    return () => { cancelled = true; };
+  }, [household.id, today, shouldSave, assets, liabilities]);
 
   const edit = (account: Account | null): void => {
     setEditing(account);
@@ -106,10 +91,12 @@ export default function NetWorthPage(): ReactElement {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <PlaidConnect
-            householdId={household.id}
-            hasLinkedAccounts={accounts.some((a) => a.plaidItemId !== null)}
-          />
+          {!demoMode && (
+            <PlaidConnect
+              householdId={household.id}
+              hasLinkedAccounts={accounts.some((a) => a.plaidItemId !== null)}
+            />
+          )}
           <Button onClick={() => edit(null)}>
             <Plus data-icon="inline-start" /> Add account
           </Button>
@@ -133,7 +120,7 @@ export default function NetWorthPage(): ReactElement {
           value={formatCentsWhole(liabilities)}
           hint={`${liabilityAccounts.length} account${
             liabilityAccounts.length === 1 ? "" : "s"
-          } + ${activeDebts.length} debt${activeDebts.length === 1 ? "" : "s"} from your plan`}
+          } + ${planDebts.length} debt${planDebts.length === 1 ? "" : "s"} from your plan`}
         />
       </div>
 
@@ -141,7 +128,16 @@ export default function NetWorthPage(): ReactElement {
         <h2 className="text-sm font-medium">Over time</h2>
         <p className="text-xs text-muted-foreground">One snapshot per day, taken when you visit.</p>
         <div className="mt-4">
-          {!snapshots.loading && (
+          {saveFailed && (
+            <p role="alert" className="text-sm text-destructive">
+              Couldn&apos;t save today&apos;s snapshot. Reload to try again.
+            </p>
+          )}
+          {snapshots.error ? (
+            <p role="alert" className="text-sm text-destructive">{snapshots.error}</p>
+          ) : snapshots.loading ? (
+            <p role="status" className="text-sm text-muted-foreground">Loading history…</p>
+          ) : (
             <NetWorthChart snapshots={snapshots.data} currentCents={netWorth} />
           )}
         </div>
@@ -173,14 +169,14 @@ export default function NetWorthPage(): ReactElement {
           {liabilityAccounts.length > 0 && (
             <section className="space-y-2">
               <div className="flex items-center justify-between px-1">
-                <p className="text-[13px] font-medium text-muted-foreground">What you owe</p>
+                <p className="text-[13px] font-medium text-muted-foreground">Liability accounts</p>
                 <span className="tnum text-xs text-muted-foreground">
                   {formatCents(accountLiabilities)}
                 </span>
               </div>
               <p className="px-1 text-xs text-muted-foreground">
-                Cards and loans tracked in Debts are counted automatically — don&apos;t add them
-                twice.
+                Linked debts count once. If you entered a card or loan manually under Debts,
+                avoid adding it again here.
               </p>
               {liabilityAccounts.map((account) => (
                 <AccountRow key={account.id} account={account} onEdit={() => edit(account)} />

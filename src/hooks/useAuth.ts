@@ -1,15 +1,22 @@
 "use client";
 
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from "firebase/auth";
+import {
+  GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User,
+} from "firebase/auth";
 import { useEffect, useState } from "react";
-import { auth, googleProvider } from "@/lib/firebase";
+import { demoMode, firebaseConfigured, getAppAuth } from "@/lib/firebase";
 
-export function useAuth(): { user: User | null; loading: boolean } {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+export type AppUser = Pick<User, "uid" | "displayName" | "email" | "photoURL">;
+
+const demoProfile: AppUser = { uid: "demo", displayName: "Demo", email: null, photoURL: null };
+
+export function useAuth(): { user: AppUser | null; loading: boolean } {
+  const [user, setUser] = useState<AppUser | null>(demoMode ? demoProfile : null);
+  const [loading, setLoading] = useState(!demoMode && firebaseConfigured);
 
   useEffect(() => {
-    return onAuthStateChanged(auth, (next) => {
+    if (demoMode || !firebaseConfigured) return;
+    return onAuthStateChanged(getAppAuth(), (next) => {
       setUser(next);
       setLoading(false);
     });
@@ -18,10 +25,10 @@ export function useAuth(): { user: User | null; loading: boolean } {
   return { user, loading };
 }
 
-export function signInWithGoogle(): Promise<unknown> {
-  return signInWithPopup(auth, googleProvider);
+export async function signInWithGoogle(): Promise<unknown> {
+  return signInWithPopup(getAppAuth(), new GoogleAuthProvider());
 }
 
-export function signOutUser(): Promise<void> {
-  return signOut(auth);
+export async function signOutUser(): Promise<void> {
+  return signOut(getAppAuth());
 }

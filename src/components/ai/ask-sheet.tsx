@@ -1,6 +1,5 @@
 "use client";
 
-import { httpsCallable } from "firebase/functions";
 import { Send, Sparkles } from "lucide-react";
 import { useRef, useState } from "react";
 import { useAppData } from "@/components/layout/app-shell";
@@ -15,10 +14,10 @@ import {
 import { AiChart, parseChartSpec } from "@/components/ai/ai-chart";
 import { useForecast } from "@/hooks/useForecast";
 import { buildAiContext } from "@/lib/ai-context";
-import { functions } from "@/lib/firebase";
+import { callable } from "@/lib/firebase";
 import { cn } from "@/lib/utils";
 
-const askGlidepath = httpsCallable<
+const askGlidepath = callable<
   {
     householdId: string;
     question: string;
@@ -27,7 +26,7 @@ const askGlidepath = httpsCallable<
     model?: string;
   },
   { answer: string }
->(functions, "askGlidepath", { timeout: 120_000 });
+>("askGlidepath", { timeout: 120_000 });
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 

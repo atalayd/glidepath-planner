@@ -1,6 +1,5 @@
 "use client";
 
-import { httpsCallable } from "firebase/functions";
 import { Landmark, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -9,20 +8,19 @@ import {
   type PlaidLinkOnSuccessMetadata,
 } from "react-plaid-link";
 import { Button } from "@/components/ui/button";
-import { functions } from "@/lib/firebase";
+import { callable } from "@/lib/firebase";
 
-const createLinkToken = httpsCallable<{ householdId: string }, { linkToken: string }>(
-  functions,
+const createLinkToken = callable<{ householdId: string }, { linkToken: string }>(
   "createLinkToken",
 );
-const exchangePublicToken = httpsCallable<
+const exchangePublicToken = callable<
   { householdId: string; publicToken: string; metadata: { institution: { name: string | null } | null } },
   { itemId: string; accounts: number }
->(functions, "exchangePublicToken");
-const syncItem = httpsCallable<
+>("exchangePublicToken");
+const syncItem = callable<
   { householdId: string },
   { items: number; accounts: number; debtsUpdated: number }
->(functions, "syncItem");
+>("syncItem");
 
 /**
  * Plaid Link entry point: fetches a link token from the backend, opens Link,

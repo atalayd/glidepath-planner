@@ -8,7 +8,8 @@ import {
   writeBatch,
   type DocumentData,
 } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { appendDemo, editDemoHousehold, editDemoItem } from "@/lib/demo";
+import { demoMode, getDatabase } from "@/lib/firebase";
 import type { Checkin, Debt, Expense, Household, Income } from "@/lib/schemas";
 
 export type CollectionName =
@@ -22,51 +23,59 @@ export type CollectionName =
 type New<T> = Omit<T, "id" | "createdAt">;
 
 const col = (hid: string, name: CollectionName | "snapshots" | "checkins") =>
-  collection(db, "households", hid, name);
+  collection(getDatabase(), "households", hid, name);
 
-export function addItem(
+export async function addItem(
   hid: string,
   name: CollectionName,
   data: DocumentData,
 ): Promise<unknown> {
+  if (demoMode) return appendDemo({ [name]: [data] });
   return addDoc(col(hid, name), { ...data, createdAt: Date.now() });
 }
 
-export function updateItem(
+export async function updateItem(
   hid: string,
   name: CollectionName,
   id: string,
   data: DocumentData,
 ): Promise<void> {
+  if (demoMode) return editDemoItem(name, id, data);
   return updateDoc(doc(col(hid, name), id), data);
 }
 
-export function deleteItem(hid: string, name: CollectionName, id: string): Promise<void> {
+export async function deleteItem(hid: string, name: CollectionName, id: string): Promise<void> {
+  if (demoMode) return editDemoItem(name, id, null);
   return deleteDoc(doc(col(hid, name), id));
 }
 
-export function updateHousehold(
+export async function updateHousehold(
   hid: string,
   data: Partial<Omit<Household, "id" | "createdAt" | "memberUids">>,
 ): Promise<void> {
-  return updateDoc(doc(db, "households", hid), data);
+  if (demoMode) return editDemoHousehold(data);
+  return updateDoc(doc(getDatabase(), "households", hid), data);
 }
 
 /** Upsert today's net-worth snapshot (doc id = "YYYY-MM-DD", local date). */
-export function writeSnapshot(
+export async function writeSnapshot(
   hid: string,
   dayId: string,
   data: { assetsCents: number; liabilitiesCents: number },
 ): Promise<void> {
-  return setDoc(doc(col(hid, "snapshots"), dayId), { ...data, createdAt: Date.now() });
+  const snapshot = { ...data, createdAt: Date.now() };
+  if (demoMode) return editDemoItem("snapshots", dayId, snapshot);
+  return setDoc(doc(col(hid, "snapshots"), dayId), snapshot);
 }
 
 /** Replace a month's check-in report (doc id = its "YYYY-MM"). */
-export function writeCheckin(
+export async function writeCheckin(
   hid: string,
   checkin: Omit<Checkin, "id" | "createdAt">,
 ): Promise<void> {
-  return setDoc(doc(col(hid, "checkins"), checkin.month), { ...checkin, createdAt: Date.now() });
+  const report = { ...checkin, createdAt: Date.now() };
+  if (demoMode) return editDemoItem("checkins", checkin.month, report);
+  return setDoc(doc(col(hid, "checkins"), checkin.month), report);
 }
 
 /** Bulk import used by the seed flow; one atomic batch. */
@@ -78,7 +87,8 @@ export async function importSeed(
     debts: New<Debt>[];
   },
 ): Promise<void> {
-  const batch = writeBatch(db);
+  if (demoMode) return appendDemo(seed);
+  const batch = writeBatch(getDatabase());
   const now = Date.now();
   for (const income of seed.incomes) batch.set(doc(col(hid, "incomes")), { ...income, createdAt: now });
   for (const expense of seed.expenses) batch.set(doc(col(hid, "expenses")), { ...expense, createdAt: now });
