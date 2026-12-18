@@ -12,6 +12,7 @@ export function Logo({ className }: { className?: string }) {
       <rect width="32" height="32" rx="8" className="fill-primary/15" />
       <path
         d="M6 8c4 8 8 14 20 16"
+        pathLength={1}
         className="stroke-primary"
         strokeWidth="2.5"
         strokeLinecap="round"

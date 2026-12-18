@@ -14,6 +14,7 @@ import {
   Target,
   Wallet,
 } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -90,6 +91,7 @@ function ThemeToggle() {
 
 function Sidebar({ user }: { user: User }) {
   const pathname = usePathname();
+  const reduced = useReducedMotion();
   const [askOpen, setAskOpen] = useState(false);
   return (
     <aside className="sticky top-0 flex h-dvh w-14 shrink-0 flex-col items-center gap-2 overflow-y-auto border-r bg-sidebar py-4 sm:w-16 lg:w-56 lg:items-stretch lg:px-3">
@@ -110,12 +112,20 @@ function Sidebar({ user }: { user: User }) {
               title={label}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground",
-                active && "bg-sidebar-accent text-foreground",
+                "relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground",
+                active && "text-foreground",
               )}
             >
-              <Icon className={cn("size-4.5 shrink-0", active && "text-primary")} />
-              <span className="hidden lg:block">{label}</span>
+              {active && (
+                <motion.span
+                  layoutId="nav-active"
+                  aria-hidden
+                  className="absolute inset-0 rounded-lg bg-sidebar-accent"
+                  transition={reduced ? { duration: 0 } : { type: "spring", duration: 0.35, bounce: 0.15 }}
+                />
+              )}
+              <Icon className={cn("relative size-4.5 shrink-0", active && "text-primary")} />
+              <span className="relative hidden lg:block">{label}</span>
             </Link>
           );
         })}
@@ -162,8 +172,9 @@ function Sidebar({ user }: { user: User }) {
 
 function Loading() {
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-background">
-      <Logo className="size-10 animate-pulse" />
+    <div role="status" className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-background">
+      <Logo className="logo-draw size-10" />
+      <span className="text-xs text-muted-foreground">Loading your numbers…</span>
     </div>
   );
 }
