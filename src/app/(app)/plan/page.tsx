@@ -69,7 +69,7 @@ export default function PlanPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Plan</h1>
           <p className="text-sm text-muted-foreground">
-            Try a purchase, a new card, a loan — see the impact before it happens.
+            Try a purchase, a new card or a loan and see the effect before it happens.
           </p>
         </div>
         <Button onClick={() => edit(null)}>
@@ -104,7 +104,7 @@ export default function PlanPage() {
           <Target className="size-8 text-primary" />
           <p className="text-sm text-muted-foreground">
             Nothing planned yet. Add that AC unit, the renovation financing, or a
-            loan you&apos;re considering — and see what it does to your card payoff date.
+            loan you&apos;re considering, and see what it does to your card payoff date.
           </p>
           <Button variant="outline" onClick={() => edit(null)}>
             Plan something
@@ -132,7 +132,7 @@ export default function PlanPage() {
         <section className="rounded-2xl border bg-card p-5">
           <h2 className="mb-1 font-medium">Projects</h2>
           <p className="mb-3 text-xs text-muted-foreground">
-            what each tag really costs — across cards, lots, and planned events
+            what each tag costs across cards, purchases and planned events
           </p>
           <ul className="space-y-1.5">
             {projects.map(({ tag, cents, count }) => (

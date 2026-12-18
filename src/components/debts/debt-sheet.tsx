@@ -118,7 +118,7 @@ function LotSplitSummary({ draft }: { draft: Draft }) {
         <span className="tnum font-medium">{formatCents(balanceCents)}</span>
       </div>
       {over && (
-        <p className="text-destructive">Lots exceed the balance — lower a lot amount.</p>
+        <p className="text-destructive">The purchases add up to more than the balance. Lower one of them.</p>
       )}
     </div>
   );
@@ -227,7 +227,7 @@ function DebtForm({ householdId, owners, paidFromOptions, tags, debt, onClose }:
     if (limitCents === null) return setError("Limit must be an amount like 10000");
     const dueDay = draft.dueDay ? Number(draft.dueDay) : null;
     if (dueDay !== null && (!Number.isInteger(dueDay) || dueDay < 1 || dueDay > 31)) {
-      return setError("Due day must be 1–31");
+      return setError("Due day must be between 1 and 31.");
     }
     const apr = draft.apr.trim() ? Number(draft.apr) : null;
     if (apr !== null && (!Number.isFinite(apr) || apr < 0 || apr > 100)) {
@@ -344,7 +344,7 @@ function DebtForm({ householdId, owners, paidFromOptions, tags, debt, onClose }:
           <SheetDescription>
             {draft.kind === "card"
               ? "A credit card in the payoff waterfall."
-              : "A fixed liability (mortgage, auto, loan) — treated as a monthly expense."}
+              : "A fixed liability such as a mortgage or car loan. It counts as a monthly expense."}
           </SheetDescription>
         </SheetHeader>
 
@@ -451,7 +451,7 @@ function DebtForm({ householdId, owners, paidFromOptions, tags, debt, onClose }:
                   placeholder="11.9"
                 />
                 <p className="text-xs text-muted-foreground">
-                  Tracked for refinancing decisions — the forecast itself stays payment-based.
+                  Kept for refinancing decisions. The forecast itself uses payments only.
                 </p>
               </div>
             </>

@@ -32,7 +32,7 @@ const CASH_VIEWS = [
     label: "Freed cash",
     icon: ChartLine,
     title: "Freed-up cash over time",
-    subtitle: "every payoff frees its payment for the next card — then for you",
+    subtitle: "each payoff frees its payment for the next card, and then for you",
   },
   {
     id: "net",
@@ -82,8 +82,8 @@ export default function DashboardPage() {
         <TrendingDown className="size-10 text-primary" />
         <h1 className="text-2xl font-semibold tracking-tight">Welcome to Glidepath</h1>
         <p className="text-muted-foreground">
-          Add your income, expenses, and 0% APR cards — or import them from your
-          Excel sheet — and watch your payoff plan come together.
+          Add your income, expenses and 0% APR cards, or import them from your
+          Excel sheet, and your payoff plan appears here.
         </p>
         <div className="flex gap-2">
           <Button nativeButton={false} render={<Link href="/import" />}>

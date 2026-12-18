@@ -94,7 +94,7 @@ export function ExpensesPanel({
 
       {grouped.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">
-          No expenses yet — add utilities, housing, insurance…
+          No expenses yet. Add rent, utilities, insurance and the like.
         </p>
       ) : (
         <div className="space-y-3">
@@ -163,7 +163,7 @@ export function ExpensesPanel({
                       {expense.paidFrom === "card" && (
                         <span
                           className="flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[11px] text-muted-foreground"
-                          title="Charged to a card, so it's excluded from cash flow — the card payment covers it."
+                          title="Charged to a card, so it's left out of cash flow. The card payment covers it."
                         >
                           <CreditCard className="size-3" /> on card · not cash
                         </span>

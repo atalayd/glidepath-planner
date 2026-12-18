@@ -79,7 +79,7 @@ export function NetWorthChart({
           {formatCentsWhole(currentCents)}
         </p>
         <p className="text-sm text-muted-foreground">
-          Snapshots build up daily as you visit — the trend appears after a couple of days.
+          Glidepath saves one snapshot a day when you visit. The trend shows after a couple of days.
         </p>
       </div>
     );

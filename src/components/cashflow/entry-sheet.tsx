@@ -80,7 +80,7 @@ function EntryForm({ householdId, categories, paidFromOptions, entry, onClose }:
     if (amountCents === null) return setError("Amount must look like 1234.56");
     const due = dueDay ? Number(dueDay) : null;
     if (due !== null && (!Number.isInteger(due) || due < 1 || due > 31)) {
-      return setError("Due day must be 1–31");
+      return setError("Due day must be between 1 and 31.");
     }
     const nextAmountCents = nextAmount.trim() ? parseDollarsToCents(nextAmount) : null;
     if (nextAmount.trim() && nextAmountCents === null) {
@@ -199,8 +199,8 @@ function EntryForm({ householdId, categories, paidFromOptions, entry, onClose }:
                   ))}
                 </datalist>
                 <p className="text-xs text-muted-foreground">
-                  Type &quot;card&quot; for expenses charged to a credit card — they&apos;re
-                  excluded from cash flow so nothing is double-counted.
+                  Type &quot;card&quot; for expenses charged to a credit card. They&apos;re
+                  left out of cash flow so nothing is counted twice.
                 </p>
               </div>
             </>

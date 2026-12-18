@@ -204,7 +204,7 @@ export default function DebtsPage() {
 
       {activeCards.length === 0 && (
         <div className="rounded-2xl border border-dashed p-10 text-center text-sm text-muted-foreground">
-          No cards yet — add your first 0% APR card to start the payoff plan.
+          No cards yet. Add your first 0% APR card to start the payoff plan.
         </div>
       )}
 
@@ -214,7 +214,7 @@ export default function DebtsPage() {
           defaultOpen={false}
           title={
             <p className="text-[13px] font-medium text-muted-foreground">
-              Paid off — payment freed
+              Paid off, payment freed
             </p>
           }
         >

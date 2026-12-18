@@ -24,7 +24,7 @@ const TIMELINE_VIEWS = [
     id: "cascade",
     label: "Cascade",
     icon: ChartArea,
-    subtitle: "each band is one card's monthly payment — watch it cascade",
+    subtitle: "each band is one card's monthly payment as it passes to the next card",
   },
   {
     id: "milestones",

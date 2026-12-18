@@ -76,7 +76,7 @@ export function GlidepathChart({
     return (
       <div className="flex h-56 items-center justify-center text-center">
         <p className="text-sm text-muted-foreground">
-          No card balances to glide down — you&apos;re already at zero.
+          No card balances left. You&apos;re already at zero.
         </p>
       </div>
     );

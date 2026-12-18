@@ -78,7 +78,7 @@ export function PayoffMilestones({
     return (
       <div className="flex h-64 items-center justify-center text-center">
         <p className="text-sm text-muted-foreground">
-          No payoffs within the plan horizon yet — add cards or raise payments.
+          No payoffs within the plan horizon yet. Add cards or raise payments.
         </p>
       </div>
     );
@@ -135,7 +135,7 @@ export function PayoffMilestones({
               </div>
               {step.missResidualCents !== null && (
                 <p className="mt-1 text-xs font-medium text-status-crit">
-                  misses 0% window — {formatCents(step.missResidualCents)} left at promo end
+                  misses 0% window with {formatCents(step.missResidualCents)} left at promo end
                 </p>
               )}
             </div>

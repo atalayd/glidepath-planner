@@ -47,7 +47,7 @@ function buildSlices(
 function EmptyMix(): ReactElement {
   return (
     <p className="py-6 text-center text-sm text-muted-foreground">
-      No cash expenses yet — add some to see the mix.
+      No cash expenses yet. Add some to see the mix.
     </p>
   );
 }

@@ -29,7 +29,7 @@ import type { Debt, PlannedEvent, Tag } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
 
 const KIND_HELP: Record<EventKind, string> = {
-  purchase: "A future purchase on one of your cards — its own 0% window if financed.",
+  purchase: "A future purchase on one of your cards, with its own 0% window if financed.",
   "new-card": "A 0% card you plan to open, with the payment you'll commit to it.",
   "new-loan": "A fixed-term loan; the amortized payment joins your monthly expenses.",
   "extra-payment": "A one-time lump toward debt (bonus, tax refund…).",

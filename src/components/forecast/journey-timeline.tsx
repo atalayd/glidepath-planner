@@ -56,7 +56,7 @@ function entryFor(m: Milestone): Entry {
         icon: <ShieldCheck className="size-4 text-status-good" />,
         dot: "bg-status-good",
         title: `${m.cardName} 0% window closes`,
-        sub: "cleared on time — no deferred interest",
+        sub: "cleared on time, no deferred interest",
         chip: null,
       };
     case "promo-miss":
@@ -67,7 +67,7 @@ function entryFor(m: Milestone): Entry {
         sub:
           m.requiredCents !== null
             ? `${formatCents(m.residualCents)} would remain when the promo ends`
-            : `${formatCents(m.residualCents)} remains — the window has already closed`,
+            : `${formatCents(m.residualCents)} remains and the window has already closed`,
         chip:
           m.requiredCents !== null
             ? { text: `needs ${formatCents(m.requiredCents)}/mo`, tone: "crit" }

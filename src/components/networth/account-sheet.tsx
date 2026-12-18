@@ -139,8 +139,8 @@ function AccountForm({ householdId, owners, account, onClose }: AccountFormProps
           <SheetTitle>{account ? `Edit ${account.name}` : "Add account"}</SheetTitle>
           <SheetDescription>
             {isLiability
-              ? "A balance you owe — counted against your net worth."
-              : "Something you own — counted toward your net worth."}
+              ? "A balance you owe. It counts against your net worth."
+              : "Something you own. It counts toward your net worth."}
           </SheetDescription>
         </SheetHeader>
 

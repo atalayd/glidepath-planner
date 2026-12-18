@@ -175,7 +175,7 @@ function AiNotesSection() {
         <div>
           <h2 className="font-medium">Notes for the AI</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Goals, plans, constraints — Ask Glidepath sees this with every question.
+            Goals, plans and limits. Ask Glidepath sees this with every question.
           </p>
         </div>
         {saved && (

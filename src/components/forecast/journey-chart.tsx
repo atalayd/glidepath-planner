@@ -73,7 +73,7 @@ export function JourneyChart({
     return (
       <div className="flex h-72 items-center justify-center text-center">
         <p className="text-sm text-muted-foreground">
-          No balance to glide down — you&apos;re already at zero.
+          No balance left. You&apos;re already at zero.
         </p>
       </div>
     );

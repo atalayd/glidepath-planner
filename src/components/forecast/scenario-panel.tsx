@@ -73,7 +73,7 @@ export function ScenarioPanel({
     <aside className="space-y-5 rounded-2xl border bg-card p-5">
       <div>
         <h2 className="font-medium">Scenario</h2>
-        <p className="text-xs text-muted-foreground">changes preview live — save to keep them</p>
+        <p className="text-xs text-muted-foreground">changes show right away. Save to keep them.</p>
       </div>
 
       <div>

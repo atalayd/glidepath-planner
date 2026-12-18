@@ -137,7 +137,7 @@ export function EventRow({
           {event.enabled ? (
             <ImpactLine event={event} plan={plan} result={result} />
           ) : (
-            <p className="text-xs text-muted-foreground">Off — not in the forecast</p>
+            <p className="text-xs text-muted-foreground">Off, not in the forecast</p>
           )}
         </div>
         <p className="tnum shrink-0 text-sm font-semibold">{amount}</p>

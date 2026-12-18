@@ -72,7 +72,7 @@ export default function CashFlowPage() {
           </div>
           {incomes.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">
-              No income yet — add your monthly household income.
+              No income yet. Add your monthly household income.
             </p>
           ) : (
             <ul className="space-y-1.5">
