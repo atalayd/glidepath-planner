@@ -1,66 +1,78 @@
 # Glidepath
 
-Glidepath is a personal finance app that keeps your cards, loans, bills and savings in one place and shows you when you'll be debt-free.
+Glidepath helps a household answer two questions. Will the checking account cover the next round of bills? Will each credit card be paid off before its 0% offer ends?
 
-You sign in with Google and add what you owe, earn and spend. Glidepath forecasts the months ahead, warns you before a 0% APR offer runs out, and has an AI assistant that answers questions from your own numbers.
+![Sample checking balance over 60 days, a suggested transfer and upcoming payments](docs/dashboard.png)
 
-![Dashboard showing cash over the next 60 days and upcoming payments](docs/dashboard.png)
+## Try the demo
 
-## What you can do
+Use Node.js 22 or 24 and pnpm 10.33.2. From a fresh checkout, run these commands in the project folder.
 
-| | |
-| --- | --- |
-| Track debts | Credit cards, mortgage, car and personal loans, with balances, payments and due dates |
-| Beat 0% APR deadlines | See which cards will be paid off in time, and the monthly payment that fixes the ones that won't |
-| Plan cash flow | Income, bills and expenses on a calendar, with a warning before an account runs short |
-| Follow net worth | Savings, investments and property minus everything you owe, charted over time |
-| Try a scenario | Add an extra payment, a big purchase or a new loan and watch the debt-free date move |
-| Ask the AI | "What should I pay off first?" or "Summarize my month", answered with your figures and charts |
+```sh
+pnpm install --frozen-lockfile
+```
 
-Enter balances by hand, import a spreadsheet, or connect a bank through Plaid to update them.
+Create a file named `.env.local` next to `package.json` with this one line.
+
+```dotenv
+NEXT_PUBLIC_DEMO=true
+```
+
+Run `pnpm dev` and open [localhost:3000](http://localhost:3000). The demo starts with a fictional household. Changes last until you reload the tab. Bank sync, Google sign-in and the assistant are off.
+
+1. On Dashboard, switch between 30, 60 and 90 days. Filter upcoming payments by account to see which one needs cash.
+2. Open Debts and find the card projected to miss its deadline. Change its payment or move it up the payoff order.
+3. In Forecast, raise the monthly payment with the slider. Compare the payoff date and missed deadlines, then reset or save the plan. The Table view exports a CSV.
+4. In Plan, switch a future payment on and off. In Net Worth, edit an account balance to see how it affects today's total.
 
 | Debts | Forecast | Net worth |
 | --- | --- | --- |
-| ![Cards and loans](docs/debts.png) | ![Debt payoff forecast](docs/forecast.png) | ![Net worth over time](docs/net-worth.png) |
-
-*All screenshots use made-up data.*
+| ![Card balances and promo deadlines](docs/debts.png) | ![Card payoff projection and scenario controls](docs/forecast.png) | ![Assets, liabilities and daily snapshots](docs/net-worth.png) |
 
 ## How it works
 
 ```mermaid
-flowchart LR
-  You[Your balances, bills and income] --> DB[(Your private household)]
-  Bank[Bank sync through Plaid, optional] --> DB
-  DB --> Engine[Forecast engine]
-  Engine --> App[Dashboard, deadlines and scenarios]
-  Engine --> AI[AI assistant]
+flowchart TD
+  Demo["Sample household in memory"] --> Inputs["Balances, bills, income and plans"]
+  Bank["Optional Plaid sync"] --> Functions["Cloud Functions"]
+  Functions --> Data[("Household in Firestore")]
+  Data --> Inputs
+  Inputs --> Daily["Daily cash schedule"]
+  Inputs --> Monthly["Monthly card forecast"]
+  Daily --> Dashboard["Dashboard"]
+  Monthly --> Dashboard
+  Monthly --> Plan["Scenarios and payoff table"]
+  Inputs --> Worth["Net worth history"]
 ```
 
-When a card is paid off, its monthly payment moves to the card with the next 0% deadline. The forecast engine repeats that month by month until every card is clear.
+The TypeScript engine in [src/engine](src/engine) works in integer cents. The daily schedule follows money in and out of each account. The monthly forecast applies scheduled card payments, then directs spare cash to the next promotional balance due. It checks the order again as each balance clears. You can also set your own priority.
 
-## Privacy
+## Bring your own data
 
-- Each account gets its own household. Database rules only let its members read or change it.
-- Bank access tokens and API keys stay on the server and never reach the browser.
-- When you ask the AI a question, a summary of your finances goes to the model you picked through OpenRouter. If you don't use the assistant, nothing is sent.
+For a household that persists, use a Firebase project with a registered web app, Google sign-in and a Firestore database. Allow `localhost` in Authentication's authorized domains. Apply the included [database rules](firestore.rules) to that project before entering data. They restrict household records to members.
 
-## Run it yourself
+Replace the demo file with a copy of [.env.example](.env.example), keep `NEXT_PUBLIC_DEMO=false` and fill in the six Firebase web configuration fields. Restart the development server, sign in and add accounts, debts, income and expenses.
 
-You need Node 20 or later, pnpm, and a Firebase project with Google sign-in and Firestore turned on.
+- Settings → Import from Excel shows the required first-sheet columns and a preview. Import appends rows, so a second import creates duplicates.
+- Check-ins accepts a monthly JSON report. Try [sample-checkin.json](docs/sample-checkin.json) in the demo. Confirming an import replaces the report for that month.
+- Optional bank sync and AI require separately deployed Firebase Cloud Functions on the Blaze plan. Use Node 22 for the functions and set `PLAID_CLIENT_ID`, `PLAID_SECRET` and `OPENROUTER_API_KEY` as server secrets. Plaid defaults to sandbox. Keep these values out of browser configuration.
+
+## Checks
+
+Stop the development server before building. The production build exports static files to `out/` for a host that supports clean URLs. The included Firebase Hosting configuration does this.
 
 ```sh
-pnpm install
-cp .env.example .env.local   # add your Firebase web app config
-pnpm dev                     # http://localhost:3000
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm build
 ```
 
-Run the checks with `pnpm typecheck` and `pnpm test`.
-
-Bank sync and the AI assistant run in Cloud Functions. Deploying them needs Firebase's Blaze plan and three secrets: `PLAID_CLIENT_ID`, `PLAID_SECRET` and `OPENROUTER_API_KEY`.
+To check the optional functions, run `npm --prefix functions ci` and `npm --prefix functions run build` from the project root.
 
 ## Good to know
 
-- Bank sync updates balances. It doesn't import transactions; monthly spending check-ins are loaded from a JSON file.
-- The payoff forecast doesn't add card interest. It shows whether a balance clears inside its 0% window.
-
-Built with Next.js, TypeScript, Tailwind CSS, Firebase, Plaid, Recharts and Vitest. The forecast engine is in `src/engine`.
+- The payoff date covers cards. Loan payments affect cash flow, and the card projection excludes interest. Check actual promo terms and minimum payments on each statement.
+- Net worth uses active assets and liabilities. Avoid entering a manual debt again as a separate liability account. Opening Net Worth records the day's snapshot.
+- Plaid refreshes balances. Spending reports come from the JSON you import. Bank access tokens stay on the server.
+- Asking a question sends recent chat history, household notes and a financial summary, including names and balances, through OpenRouter. Free models can fall back to another free model. Paid models can incur charges. Review the figures before acting on an answer.
