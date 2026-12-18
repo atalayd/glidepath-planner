@@ -32,7 +32,7 @@ Things to try:
 2. On Debts, the Moving card is in red because its payment leaves a balance when the 0% rate ends. Open it, change the payment to $450 and save. The warning turns into "on track".
 3. Open Ask Glidepath and pick a question. The demo has no AI key, so it answers four set questions with arithmetic on the sample forecast.
 4. On Check-ins, tap a slice of the donut to filter last month's purchases.
-5. In Settings, give an owner a different color, then find the Payoff plan chart on the Dashboard.
+5. In Settings, give an owner a different color, then scroll down the Dashboard to the glidepath chart.
 
 Bank sync and Google sign-in are off in the demo. The Connect bank button on Net Worth explains what bank sync needs.
 
