@@ -17,6 +17,7 @@ import { useAppData } from "@/components/layout/app-shell";
 import { categoryColor, MUTED_SERIES } from "@/lib/colors";
 import { formatCents, formatCentsWhole } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { useDrawIn } from "@/components/charts/use-draw-in";
 
 /** Categories shown as their own bar; the rest fold into "Other". */
 const TOP_CATEGORIES = 4;
@@ -79,6 +80,7 @@ function toStep(raw: RawStep, from: number, to: number): Step {
  * The result bar wears status color — sign IS status here, deliberately.
  */
 export function CashWaterfall({ className }: { className?: string }): ReactElement {
+  const drawIn = useDrawIn();
   const { household, debts, incomes, expenses } = useAppData();
   const [narrow, setNarrow] = useState(false);
 
@@ -225,7 +227,7 @@ export function CashWaterfall({ className }: { className?: string }): ReactEleme
             }}
           />
           <Bar dataKey="baseUp" stackId="w" fill="transparent" isAnimationActive={false} maxBarSize={24} />
-          <Bar dataKey="deltaUp" stackId="w" isAnimationActive={false} maxBarSize={24} radius={[4, 4, 0, 0]}>
+          <Bar dataKey="deltaUp" stackId="w" {...drawIn} maxBarSize={24} radius={[4, 4, 0, 0]}>
             {data.map((d, i) => (
               <Cell key={`${d.name}-${i}`} fill={d.color} />
             ))}
@@ -238,7 +240,7 @@ export function CashWaterfall({ className }: { className?: string }): ReactEleme
             />
           </Bar>
           <Bar dataKey="baseNeg" stackId="w" fill="transparent" isAnimationActive={false} maxBarSize={24} />
-          <Bar dataKey="deltaNeg" stackId="w" isAnimationActive={false} maxBarSize={24} radius={[0, 0, 4, 4]}>
+          <Bar dataKey="deltaNeg" stackId="w" {...drawIn} maxBarSize={24} radius={[0, 0, 4, 4]}>
             {data.map((d, i) => (
               <Cell key={`${d.name}-${i}`} fill={d.color} />
             ))}

@@ -16,6 +16,7 @@ import {
 import { ChartSwitcher, useChartChoice } from "@/components/charts/chart-switcher";
 import { formatCents, formatCentsWhole } from "@/lib/money";
 import type { Snapshot } from "@/lib/schemas";
+import { useDrawIn } from "@/components/charts/use-draw-in";
 
 type Point = { day: string; nw: number; assets: number; debts: number };
 
@@ -60,6 +61,7 @@ export function NetWorthChart({
   snapshots: Snapshot[];
   currentCents: number;
 }): ReactElement {
+  const drawIn = useDrawIn();
   const [choice, setChoice] = useChartChoice("networth-viz", "networth");
   const view = choice === "split" ? "split" : "networth";
 
@@ -134,7 +136,7 @@ export function NetWorthChart({
                 strokeWidth={2}
                 fill="var(--primary)"
                 fillOpacity={0.12}
-                isAnimationActive={false}
+                {...drawIn}
               />
             </AreaChart>
           ) : (
@@ -193,7 +195,7 @@ export function NetWorthChart({
                   stroke={s.color}
                   strokeWidth={2}
                   dot={false}
-                  isAnimationActive={false}
+                  {...drawIn}
                 />
               ))}
             </LineChart>

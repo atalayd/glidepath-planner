@@ -14,6 +14,7 @@ import {
 import type { ForecastResult, PlanInput } from "@/engine";
 import { formatCents, formatCentsWhole } from "@/lib/money";
 import { monthLabel, monthLabelShort } from "@/lib/format";
+import { useDrawIn } from "@/components/charts/use-draw-in";
 
 const OWNER_KEYS = ["s0", "s1", "s2", "s3", "s4"] as const;
 const OWNER_COLORS = [
@@ -43,6 +44,7 @@ export function GlidepathChart({
   plan: PlanInput;
   result: ForecastResult;
 }): ReactElement {
+  const drawIn = useDrawIn();
   const owners = [...new Set(plan.cards.map((c) => c.owner))].sort();
   const named = owners.slice(0, OWNER_KEYS.length);
   const keyOfOwner = new Map<string, SeriesKey>(named.map((o, i) => [o, OWNER_KEYS[i] ?? "other"]));
@@ -161,7 +163,7 @@ export function GlidepathChart({
                 strokeWidth={2}
                 fill={s.color}
                 fillOpacity={0.7}
-                isAnimationActive={false}
+                {...drawIn}
               />
             ))}
           </AreaChart>

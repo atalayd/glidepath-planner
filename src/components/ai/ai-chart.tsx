@@ -16,6 +16,7 @@ import {
   YAxis,
 } from "recharts";
 import { z } from "zod";
+import { useDrawIn } from "@/components/charts/use-draw-in";
 
 /**
  * Chart spec the AI may embed in an answer as a ```chart fenced block.
@@ -92,6 +93,7 @@ const AXIS_TICK = { fontSize: 10, fill: "var(--muted-foreground)" } as const;
 
 /** Renders one AI-emitted chart spec with the app's validated palette. */
 export function AiChart({ spec }: { spec: ChartSpec }): ReactElement {
+  const drawIn = useDrawIn();
   const { type, title, unit, points } = spec;
 
   return (
@@ -122,7 +124,7 @@ export function AiChart({ spec }: { spec: ChartSpec }): ReactElement {
                   fill="var(--chart-1)"
                   radius={[4, 4, 0, 0]}
                   maxBarSize={28}
-                  isAnimationActive={false}
+                  {...drawIn}
                 />
               </BarChart>
             ) : (
@@ -150,7 +152,7 @@ export function AiChart({ spec }: { spec: ChartSpec }): ReactElement {
                   strokeWidth={2}
                   dot={false}
                   activeDot={{ r: 4 }}
-                  isAnimationActive={false}
+                  {...drawIn}
                 />
               </LineChart>
             )}
@@ -169,6 +171,7 @@ function DonutBody({
   unit: ChartSpec["unit"];
   points: ChartSpec["points"];
 }): ReactElement {
+  const drawIn = useDrawIn();
   const sorted = [...points].filter((p) => p.value > 0).sort((a, b) => b.value - a.value);
   const head = sorted.slice(0, SLOTS.length);
   const tail = sorted.slice(SLOTS.length);
@@ -197,7 +200,7 @@ function DonutBody({
               paddingAngle={2}
               stroke="var(--card)"
               strokeWidth={2}
-              isAnimationActive={false}
+              {...drawIn}
             >
               {slices.map((s) => (
                 <Cell key={s.label} fill={s.fill} />

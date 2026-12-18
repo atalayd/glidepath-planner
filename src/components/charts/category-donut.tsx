@@ -3,6 +3,7 @@
 import type { ReactElement } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { formatCents, formatCentsWhole } from "@/lib/money";
+import { useDrawIn } from "@/components/charts/use-draw-in";
 
 type Slice = { name: string; cents: number; fill: string };
 
@@ -60,6 +61,7 @@ export function CategoryDonut({
   totals: Map<string, number>;
   colorFor?: ColorFor;
 }): ReactElement {
+  const drawIn = useDrawIn();
   const { slices, total } = buildSlices(totals, colorFor);
   if (total === 0) return <EmptyMix />;
 
@@ -77,7 +79,7 @@ export function CategoryDonut({
               paddingAngle={2}
               stroke="var(--card)"
               strokeWidth={2}
-              isAnimationActive={false}
+              {...drawIn}
             >
               {slices.map((s) => (
                 <Cell key={s.name} fill={s.fill} />

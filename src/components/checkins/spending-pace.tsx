@@ -14,6 +14,7 @@ import {
 import type { PacePoint } from "@/lib/checkin";
 import { formatCents, formatCentsWhole } from "@/lib/money";
 import type { CheckinTxn } from "@/lib/schemas";
+import { useDrawIn } from "@/components/charts/use-draw-in";
 
 /** Month-to-date spending against straight-line plan and realistic budgets. */
 export function SpendingPace({
@@ -29,6 +30,7 @@ export function SpendingPace({
   planCents: number;
   realisticCents: number;
 }): ReactElement {
+  const drawIn = useDrawIn();
   const rows = points.map((p) => ({
     ...p,
     cumulative: p.cumulativeCents / 100,
@@ -108,7 +110,7 @@ export function SpendingPace({
               stroke="var(--chart-1)"
               strokeWidth={2}
               fill="url(#paceFill)"
-              isAnimationActive={false}
+              {...drawIn}
             />
             <Line
               dataKey="realistic"
@@ -116,7 +118,7 @@ export function SpendingPace({
               strokeWidth={1.5}
               strokeDasharray="5 4"
               dot={false}
-              isAnimationActive={false}
+              {...drawIn}
             />
             <Line
               dataKey="plan"
@@ -124,7 +126,7 @@ export function SpendingPace({
               strokeWidth={1.5}
               strokeDasharray="2 3"
               dot={false}
-              isAnimationActive={false}
+              {...drawIn}
             />
           </ComposedChart>
         </ResponsiveContainer>

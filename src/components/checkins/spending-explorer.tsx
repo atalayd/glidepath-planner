@@ -10,6 +10,7 @@ import { MUTED_SERIES, slotVar } from "@/lib/colors";
 import { formatCents, formatCentsWhole } from "@/lib/money";
 import type { CheckinTxn } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
+import { useDrawIn } from "@/components/charts/use-draw-in";
 
 const VIEWS = [
   { id: "category", label: "Category", keyOf: (t: CheckinTxn) => t.category, head: 5 },
@@ -47,6 +48,7 @@ function toSlices(totals: Total[], head: number): Slice[] {
  * filter the purchase list, search by name. Tap again to clear.
  */
 export function SpendingExplorer({ txns }: { txns: readonly CheckinTxn[] }): ReactElement {
+  const drawIn = useDrawIn();
   const [viewId, setViewId] = useState<ViewId>("category");
   const [selected, setSelected] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -130,7 +132,7 @@ export function SpendingExplorer({ txns }: { txns: readonly CheckinTxn[] }): Rea
                   paddingAngle={2}
                   stroke="var(--card)"
                   strokeWidth={2}
-                  isAnimationActive={false}
+                  {...drawIn}
                   onClick={(_, index) => {
                     const slice = slices[index];
                     if (slice) toggle(slice.key);
