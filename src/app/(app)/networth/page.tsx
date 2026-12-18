@@ -8,6 +8,7 @@ import { NetWorthChart } from "@/components/networth/networth-chart";
 import { DemoBankSync, PlaidConnect } from "@/components/networth/plaid-connect";
 import { OwnerChip } from "@/components/owner-chip";
 import { StatTile } from "@/components/stat-tile";
+import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
 import { useCollection } from "@/hooks/useCollection";
 import { useToday } from "@/hooks/useToday";
@@ -108,18 +109,18 @@ export default function NetWorthPage(): ReactElement {
       <div className="grid gap-4 sm:grid-cols-3">
         <StatTile
           label="Net worth"
-          value={formatCentsWhole(netWorth)}
+          value={<AnimatedNumber value={netWorth} format={formatCentsWhole} />}
           hint="assets minus liabilities"
           hero={netWorth >= 0}
         />
         <StatTile
           label="Assets"
-          value={formatCentsWhole(assets)}
+          value={<AnimatedNumber value={assets} format={formatCentsWhole} />}
           hint={`${assetAccounts.length} account${assetAccounts.length === 1 ? "" : "s"}`}
         />
         <StatTile
           label="Liabilities"
-          value={formatCentsWhole(liabilities)}
+          value={<AnimatedNumber value={liabilities} format={formatCentsWhole} />}
           hint={`${liabilityAccounts.length} account${
             liabilityAccounts.length === 1 ? "" : "s"
           } + ${planDebts.length} debt${planDebts.length === 1 ? "" : "s"} from your plan`}

@@ -7,6 +7,7 @@ import { ExpensesPanel } from "@/components/cashflow/expenses-panel";
 import { MoneyMixPanel } from "@/components/cashflow/money-mix-panel";
 import { useAppData } from "@/components/layout/app-shell";
 import { StatTile } from "@/components/stat-tile";
+import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/reveal";
 import { formatCents, formatCentsWhole } from "@/lib/money";
@@ -43,15 +44,15 @@ export default function CashFlowPage() {
 
       <Reveal>
         <div className="grid gap-3 sm:grid-cols-3">
-          <StatTile label="Monthly income" value={formatCentsWhole(incomeTotal)} />
+          <StatTile label="Monthly income" value={<AnimatedNumber value={incomeTotal} format={formatCentsWhole} />} />
           <StatTile
             label="Cash expenses"
-            value={formatCentsWhole(cashExpenses)}
+            value={<AnimatedNumber value={cashExpenses} format={formatCentsWhole} />}
             hint={loanTotal > 0 ? `includes ${formatCents(loanTotal)} loan payments` : undefined}
           />
           <StatTile
             label="Left for debt"
-            value={formatCentsWhole(incomeTotal - cashExpenses)}
+            value={<AnimatedNumber value={incomeTotal - cashExpenses} format={formatCentsWhole} />}
             hint={`cards take ${formatCents(cardBudget)} + extra ${formatCents(household.extraMonthlyCents)}`}
             hero
           />
