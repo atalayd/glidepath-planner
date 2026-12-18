@@ -101,7 +101,7 @@ export function buildAgenda(
         label: index === 0 ? "Next 7 days" : `${dayLabel(from)} – ${dayLabel(to)}`,
         rows: bucketRows,
         inCents: sum(amounts.filter((cents) => cents > 0)),
-        outCents: -sum(amounts.filter((cents) => cents < 0)),
+        outCents: sum(amounts.filter((cents) => cents < 0).map((cents) => -cents)),
       });
     }
   }

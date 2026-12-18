@@ -453,7 +453,7 @@ function BucketSection({
         />
         <span className="min-w-0 flex-1 text-sm font-medium">{label}</span>
         <span className="tnum flex shrink-0 gap-3 text-xs text-muted-foreground">
-          <span>out {formatCents(outCents)}</span>
+          {outCents > 0 && <span>out {formatCents(outCents)}</span>}
           {inCents > 0 && <span className="text-primary">in {formatCents(inCents)}</span>}
         </span>
       </button>
