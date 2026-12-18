@@ -510,9 +510,9 @@ export function UpcomingPayments({
             next {horizon} days {"·"} what leaves and lands, and from which account
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Segmented options={options} value={view} onChange={setView} label="Filter payments" />
-          <div className="tnum flex gap-4 text-sm">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+          <Segmented options={options} value={view} onChange={setView} label="Filter payments" className="max-w-full flex-wrap" />
+          <div className="tnum flex flex-wrap gap-x-4 text-sm">
             <span>
               <span className="text-muted-foreground">Out </span>
               {formatCents(agenda.outCents)}

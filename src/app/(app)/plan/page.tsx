@@ -79,7 +79,7 @@ export default function PlanPage() {
 
       <div className="grid gap-3 sm:grid-cols-3">
         <StatTile
-          label="Debt-free with plan"
+          label="Card payoff with plan"
           value={result.debtFreeMonth ? monthLabel(result.debtFreeMonth) : "—"}
           hint={
             deltaMonths !== 0
@@ -104,7 +104,7 @@ export default function PlanPage() {
           <Target className="size-8 text-primary" />
           <p className="text-sm text-muted-foreground">
             Nothing planned yet. Add that AC unit, the renovation financing, or a
-            loan you&apos;re considering — and see what it does to your debt-free date.
+            loan you&apos;re considering — and see what it does to your card payoff date.
           </p>
           <Button variant="outline" onClick={() => edit(null)}>
             Plan something

@@ -165,7 +165,7 @@ export function ScenarioPanel({
 
       <div className="space-y-2 rounded-xl bg-secondary/50 p-3.5 text-sm">
         <div className="flex justify-between">
-          <span className="text-muted-foreground">Debt-free</span>
+          <span className="text-muted-foreground">Card payoff</span>
           <span className="tnum font-medium">
             {current.debtFreeMonth ? monthLabel(current.debtFreeMonth) : "—"}
             {deltaMonths !== 0 && (

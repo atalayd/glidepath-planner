@@ -77,18 +77,18 @@ export default function ForecastPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Forecast</h1>
           <p className="text-sm text-muted-foreground">
-            Every number recomputed from your plan — try a scenario, watch the cascade.
+            Try a different monthly payment or payoff order to see how the dates change.
           </p>
         </div>
         <ForecastTabs value={tab} onChange={setTab} />
       </header>
       {tab === "table" ? (
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
           <ForecastGrid plan={plan} result={result} />
           <div className="xl:order-none">{scenarioPanel}</div>
         </div>
       ) : (
-        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
           <JourneyView plan={plan} result={result} />
           <div className="min-w-0 xl:sticky xl:top-4 xl:self-start">{scenarioPanel}</div>
         </div>

@@ -83,11 +83,11 @@ export function ForecastGrid({
       )}
     <div
       className={cn(
-        "rounded-2xl border bg-card",
+        "min-w-0 rounded-2xl border bg-card",
         expanded && "fixed inset-2 z-50 flex flex-col shadow-2xl md:inset-6",
       )}
     >
-      <div className="flex items-center justify-between border-b px-5 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3">
         <div>
           <h2 className="font-medium">Month by month</h2>
           <p className="text-xs text-muted-foreground">

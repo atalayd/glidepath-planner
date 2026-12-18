@@ -181,7 +181,7 @@ export function JourneyChart({
               stroke="var(--muted-foreground)"
               strokeDasharray="3 3"
               label={{
-                value: "debt-free",
+                value: "cards paid off",
                 fill: "var(--muted-foreground)",
                 fontSize: 11,
                 position: "insideTopRight",
@@ -197,10 +197,11 @@ export function JourneyChart({
               fill="var(--primary)"
               stroke="var(--card)"
               strokeWidth={2}
-              {...(i < LABELED_PAYOFFS
+              {...(i < LABELED_PAYOFFS && g.month !== rows.at(-1)?.month && g.names.join(", ").length <= 20
                 ? {
                     label: {
                       value: g.names.join(", "),
+                      className: "hidden sm:block",
                       position: "top" as const,
                       offset: 10,
                       fill: "var(--foreground)",

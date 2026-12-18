@@ -190,7 +190,7 @@ export function CashRunway({
               <ResponsiveContainer className="absolute inset-0" width="100%" height="100%">
                 <AreaChart
                   data={rows}
-                  margin={{ top: labelPaydays ? 22 : 8, right: 8, bottom: 0, left: 0 }}
+                  margin={{ top: labelPaydays ? 22 : 8, right: 24, bottom: 0, left: 0 }}
                   onMouseMove={(state) => {
                     if (typeof state.activeLabel === "string") onHoverDate(state.activeLabel);
                   }}

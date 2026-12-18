@@ -142,7 +142,7 @@ export default function DashboardPage() {
           spark={debtSpark}
         />
         <StatTile
-          label="Monthly debt budget"
+          label="Monthly card budget"
           value={formatCents(budget)}
           hint={`of ${formatCentsWhole(plan.incomeCents)} income`}
         />
@@ -153,7 +153,7 @@ export default function DashboardPage() {
           spark={freedSpark}
         />
         <StatTile
-          label="Debt-free date"
+          label="Card payoff date"
           value={result.debtFreeMonth ? monthLabel(result.debtFreeMonth) : "—"}
           hint={
             result.debtFreeMonth

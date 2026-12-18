@@ -100,12 +100,9 @@ function entryFor(m: Milestone): Entry {
 export function JourneyTimeline({
   milestones,
   debtFreeMonth,
-  cascadeCents,
 }: {
   milestones: Milestone[];
   debtFreeMonth: YearMonth | null;
-  /** Final recurring freed payments, shown on the terminal node. */
-  cascadeCents: Cents;
 }): ReactElement {
   const reduced = useReducedMotion();
   const viewport = { once: true, margin: "-32px 0px" } as const;
@@ -183,11 +180,11 @@ export function JourneyTimeline({
               debtFreeMonth && "text-primary",
             )}
           >
-            {debtFreeMonth ? "Debt-free" : "Not debt-free within this horizon"}
+            {debtFreeMonth ? "Card payoff" : "Cards still have a balance"}
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {debtFreeMonth
-              ? `Every card at zero — ${formatCents(cascadeCents)}/mo back in your pocket.`
+              ? "Projected balance on all cards is zero."
               : "Add extra monthly cash or raise a payment to bring the finish line into view."}
           </p>
         </div>

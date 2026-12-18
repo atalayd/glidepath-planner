@@ -64,14 +64,14 @@ function DeadlineRow({
       <button
         type="button"
         onClick={() => onEditCard(deadline.cardId)}
-        className="grid w-full grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-x-3 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-secondary/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none"
+        className="grid w-full grid-cols-[4rem_minmax(0,1fr)_auto] sm:grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-x-3 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-secondary/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none"
       >
         <span className="leading-tight">
           <span className="block text-sm">{monthLabel(deadline.promoEndMonth)}</span>
           <span className="block text-xs text-muted-foreground">{monthsLeftLabel(deadline.monthsLeft)}</span>
         </span>
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="truncate text-sm">{deadline.cardName}</span>
+          <span className="break-words text-sm">{deadline.cardName}</span>
           {deadline.label !== null && (
             <span className="truncate text-xs text-muted-foreground">{deadline.label}</span>
           )}

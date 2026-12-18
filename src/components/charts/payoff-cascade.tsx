@@ -159,7 +159,7 @@ export function PayoffCascade({
                 stroke="var(--muted-foreground)"
                 strokeDasharray="3 3"
                 label={{
-                  value: "debt-free",
+                  value: "cards paid off",
                   fill: "var(--muted-foreground)",
                   fontSize: 11,
                   position: "insideTopRight",
