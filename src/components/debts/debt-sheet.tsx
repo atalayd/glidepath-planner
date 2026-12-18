@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAppData } from "@/components/layout/app-shell";
 import { TagPicker } from "@/components/tags/tag-picker";
 import { Button } from "@/components/ui/button";
@@ -157,40 +157,35 @@ function toDraft(debt: Debt): Draft {
   };
 }
 
-export function DebtSheet({
-  householdId,
-  owners,
-  paidFromOptions,
-  tags,
-  debt,
-  open,
-  onClose,
-}: {
+type DebtFormProps = {
   householdId: string;
   owners: string[];
   paidFromOptions: string[];
   tags: Tag[];
   /** null = create */
   debt: Debt | null;
-  open: boolean;
   onClose: () => void;
-}) {
+};
+
+export function DebtSheet({ open, ...props }: DebtFormProps & { open: boolean }) {
+  return (
+    <Sheet open={open} onOpenChange={(next) => !next && props.onClose()}>
+      <SheetContent className="flex w-full flex-col gap-0 overflow-y-auto sm:max-w-md">
+        <DebtForm key={props.debt?.id} {...props} />
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function DebtForm({ householdId, owners, paidFromOptions, tags, debt, onClose }: DebtFormProps) {
   const { accounts } = useAppData();
   const payFromAccounts = accounts.filter(
     (a) => a.active && (a.type === "checking" || a.type === "savings"),
   );
-  const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [draft, setDraft] = useState<Draft>(() => debt ? toDraft(debt) : EMPTY);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-
-  useEffect(() => {
-    if (open) {
-      setDraft(debt ? toDraft(debt) : EMPTY);
-      setError(null);
-      setConfirmDelete(false);
-    }
-  }, [open, debt]);
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
@@ -343,8 +338,7 @@ export function DebtSheet({
   };
 
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
-      <SheetContent className="flex w-full flex-col gap-0 overflow-y-auto sm:max-w-md">
+    <>
         <SheetHeader>
           <SheetTitle>{debt ? `Edit ${debt.name}` : "Add debt"}</SheetTitle>
           <SheetDescription>
@@ -706,7 +700,6 @@ export function DebtSheet({
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </SheetContent>
-    </Sheet>
+    </>
   );
 }

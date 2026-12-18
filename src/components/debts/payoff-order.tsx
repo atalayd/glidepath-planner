@@ -1,6 +1,6 @@
 "use client";
 
-import { GripVertical } from "lucide-react";
+import { ArrowUp, GripVertical } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useAppData } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
@@ -83,10 +83,10 @@ export function PayoffOrder() {
 
   if (ordered.length === 0) return null;
 
-  const drop = (targetId: string) => {
-    if (!dragId || dragId === targetId) return;
+  const move = (targetId: string, sourceId: string | null) => {
+    if (!sourceId || sourceId === targetId) return;
     const ids = ordered.map((d) => d.id);
-    const from = ids.indexOf(dragId);
+    const from = ids.indexOf(sourceId);
     const to = ids.indexOf(targetId);
     if (from === -1 || to === -1) return;
     ids.splice(to, 0, ...ids.splice(from, 1));
@@ -101,7 +101,7 @@ export function PayoffOrder() {
       title={<span className="text-sm font-medium">Payoff order</span>}
       right={
         <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-          {manual ? "custom order" : "automatic — soonest 0% deadline first"}
+          {manual ? "custom order" : "earliest promo first"}
         </span>
       }
     >
@@ -124,7 +124,7 @@ export function PayoffOrder() {
               onDragLeave={() => setOverId((v) => (v === debt.id ? null : v))}
               onDrop={(e) => {
                 e.preventDefault();
-                drop(debt.id);
+                move(debt.id, dragId);
                 setDragId(null);
                 setOverId(null);
               }}
@@ -133,7 +133,7 @@ export function PayoffOrder() {
                 setOverId(null);
               }}
               className={cn(
-                "flex cursor-grab items-center gap-3 rounded-xl border px-3 py-2 active:cursor-grabbing",
+                "flex cursor-grab items-center gap-2 rounded-xl border px-2 py-2 sm:gap-3 sm:px-3 active:cursor-grabbing",
                 dragId === debt.id && "opacity-50",
                 overId === debt.id &&
                   dragId !== null &&
@@ -141,24 +141,35 @@ export function PayoffOrder() {
                   "border-primary/60 bg-primary/[0.04]",
               )}
             >
-              <span className="tnum w-5 shrink-0 text-right text-xs text-muted-foreground">
+              <span className="tnum w-3 shrink-0 sm:w-5 text-right text-xs text-muted-foreground">
                 {i + 1}
               </span>
-              <GripVertical aria-hidden className="size-4 shrink-0 text-muted-foreground/70" />
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">{debt.name}</span>
-              <span className="shrink-0 text-xs text-muted-foreground">
-                {deadline ? `0% ends ${monthLabel(deadline)}` : "no 0%"}
-              </span>
-              <span className="tnum w-24 shrink-0 text-right text-sm font-semibold">
+              <GripVertical aria-hidden className="hidden size-4 shrink-0 text-muted-foreground/70 sm:block" />
+              <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
+                <span className="block min-w-0 flex-1 truncate text-sm font-medium">{debt.name}</span>
+                <span className="block shrink-0 text-xs text-muted-foreground">
+                  {deadline ? `0% ends ${monthLabel(deadline)}` : "no 0%"}
+                </span>
+              </div>
+              <span className="tnum sm:w-24 shrink-0 text-right text-sm font-semibold">
                 {formatCents(debt.balanceCents)}
               </span>
+              <button
+                type="button"
+                className="grid size-8 shrink-0 place-items-center rounded-md hover:bg-secondary disabled:opacity-25"
+                disabled={i === 0}
+                aria-label={"Move " + debt.name + " up"}
+                onClick={() => move(ordered[i - 1]?.id ?? debt.id, debt.id)}
+              >
+                <ArrowUp className="size-4" />
+              </button>
             </div>
           );
         })}
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">
-          The forecast pays cards in this order — freed payments go to the top-most unpaid card.
+          Use the arrows or drag a card to set a custom order for extra payments.
         </p>
         {manual && (
           <Button

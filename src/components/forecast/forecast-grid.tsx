@@ -3,7 +3,6 @@
 import { Check, Download, Maximize2, Minimize2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ForecastResult, PlanInput } from "@/engine";
-import { ymIndex } from "@/engine";
 import { Button } from "@/components/ui/button";
 import { monthLabel } from "@/lib/format";
 import { formatCents } from "@/lib/money";
@@ -58,7 +57,7 @@ export function ForecastGrid({
   const cards = plan.cards.filter((c) => c.balanceCents > 0);
   const planned = new Map(cards.map((c) => [c.id, c.plannedPaymentCents]));
   const promoEnd = new Map(cards.map((c) => [c.id, c.promoEndMonth]));
-  let cumulativePaid = 0;
+  const cumulativePaid = result.months.reduce((sum, month) => sum + month.paymentsCents, 0);
 
   useEffect(() => {
     if (!expanded) return;
@@ -138,7 +137,6 @@ export function ForecastGrid({
           <tbody>
             {result.months.map((m) => {
               const byId = new Map(m.cards.map((c) => [c.cardId, c]));
-              cumulativePaid += m.paymentsCents;
               return (
                 <tr key={m.month} className="group">
                   <td className="tnum sticky left-0 z-10 whitespace-nowrap border-b border-[var(--grid-hairline)] bg-card px-4 py-2 font-medium text-muted-foreground group-hover:text-foreground">

@@ -84,11 +84,11 @@ export function PayoffMilestones({
     );
   }
 
-  let cumulativeCents = 0;
-  const steps = milestones.map((m) => {
-    cumulativeCents += m.freedCents;
-    return { ...m, cumulativeCents };
-  });
+  const steps: (Milestone & { cumulativeCents: number })[] = [];
+  for (const milestone of milestones) {
+    const cumulativeCents = (steps.at(-1)?.cumulativeCents ?? 0) + milestone.freedCents;
+    steps.push({ ...milestone, cumulativeCents });
+  }
 
   const stepMotion = (index: number) =>
     reduced
@@ -151,7 +151,7 @@ export function PayoffMilestones({
             <span className="mt-1 size-3 shrink-0 rounded-full border-2 border-primary bg-primary" />
           </span>
           <p className="min-w-0 flex-1 text-base font-semibold text-primary">
-            Debt-free — every payment is yours again
+            All cards paid off
           </p>
         </motion.li>
       )}

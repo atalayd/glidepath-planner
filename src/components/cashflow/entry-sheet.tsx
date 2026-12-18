@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAppData } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,57 +32,45 @@ export type Entry =
   | { type: "income"; item: Income | null }
   | { type: "expense"; item: Expense | null };
 
-export function EntrySheet({
-  householdId,
-  categories,
-  paidFromOptions,
-  entry,
-  open,
-  onClose,
-}: {
+type EntryFormProps = {
   householdId: string;
   categories: string[];
   paidFromOptions: string[];
   entry: Entry;
-  open: boolean;
   onClose: () => void;
-}) {
+};
+
+export function EntrySheet({ open, ...props }: EntryFormProps & { open: boolean }) {
+  return (
+    <Sheet open={open} onOpenChange={(next) => !next && props.onClose()}>
+      <SheetContent className="flex w-full flex-col gap-0 sm:max-w-md">
+        <EntryForm key={`${props.entry.type}-${props.entry.item?.id ?? "new"}`} {...props} />
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function EntryForm({ householdId, categories, paidFromOptions, entry, onClose }: EntryFormProps) {
   const { accounts } = useAppData();
   const cashAccounts = accounts.filter(
     (a) => a.active && (a.type === "checking" || a.type === "savings"),
   );
   const isExpense = entry.type === "expense";
   const item = entry.item;
-  const [name, setName] = useState("");
-  const [amount, setAmount] = useState("");
-  const [category, setCategory] = useState("other");
-  const [paidFrom, setPaidFrom] = useState("");
-  const [dueDay, setDueDay] = useState("");
-  const [accountId, setAccountId] = useState("");
-  const [nextDate, setNextDate] = useState("");
-  const [nextAmount, setNextAmount] = useState("");
+  const nextDue = item && "nextDue" in item ? item.nextDue : null;
+  const [name, setName] = useState(item?.name ?? "");
+  const [amount, setAmount] = useState(item ? (item.amountCents / 100).toFixed(2) : "");
+  const [category, setCategory] = useState(isExpense ? entry.item?.category ?? "other" : "other");
+  const [paidFrom, setPaidFrom] = useState(isExpense ? entry.item?.paidFrom ?? "" : "");
+  const [dueDay, setDueDay] = useState(item?.dueDay?.toString() ?? "");
+  const [accountId, setAccountId] = useState(
+    (isExpense ? entry.item?.payFromAccountId : entry.item?.depositAccountId) ?? "",
+  );
+  const [nextDate, setNextDate] = useState(nextDue?.date ?? "");
+  const [nextAmount, setNextAmount] = useState(nextDue ? (nextDue.amountCents / 100).toFixed(2) : "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    setName(item?.name ?? "");
-    setAmount(item ? (item.amountCents / 100).toFixed(2) : "");
-    setCategory(item && "category" in item ? item.category : "other");
-    setPaidFrom(item && "paidFrom" in item ? (item.paidFrom ?? "") : "");
-    setDueDay(item?.dueDay?.toString() ?? "");
-    setAccountId(
-      (entry.type === "income"
-        ? entry.item?.depositAccountId
-        : entry.item?.payFromAccountId) ?? "",
-    );
-    const nextDue = item && "nextDue" in item ? item.nextDue : null;
-    setNextDate(nextDue?.date ?? "");
-    setNextAmount(nextDue ? (nextDue.amountCents / 100).toFixed(2) : "");
-    setError(null);
-    setConfirmDelete(false);
-  }, [open, item]);
 
   const collection = isExpense ? ("expenses" as const) : ("incomes" as const);
 
@@ -150,8 +138,7 @@ export function EntrySheet({
   };
 
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
-      <SheetContent className="flex w-full flex-col gap-0 sm:max-w-md">
+    <>
         <SheetHeader>
           <SheetTitle>
             {item ? `Edit ${item.name}` : isExpense ? "Add expense" : "Add income"}
@@ -298,7 +285,6 @@ export function EntrySheet({
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </SheetContent>
-    </Sheet>
+    </>
   );
 }
