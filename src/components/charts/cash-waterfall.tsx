@@ -1,0 +1,255 @@
+"use client";
+
+import { useMemo, useState, type ReactElement } from "react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  LabelList,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { useAppData } from "@/components/layout/app-shell";
+import { categoryColor, MUTED_SERIES } from "@/lib/colors";
+import { formatCents, formatCentsWhole } from "@/lib/money";
+import { cn } from "@/lib/utils";
+
+/** Categories shown as their own bar; the rest fold into "Other". */
+const TOP_CATEGORIES = 4;
+
+type StepKind = "income" | "deduction" | "result";
+
+type Step = {
+  name: string;
+  kind: StepKind;
+  /** Magnitude for income/deduction; signed for the result bar. */
+  amountCents: number;
+  /** Running total after this step. */
+  runningCents: number;
+  note: string | null;
+  fill: string;
+  /** Stacked-bar geometry in dollars: invisible bases + visible deltas. */
+  baseUp: number;
+  deltaUp: number;
+  baseNeg: number;
+  deltaNeg: number;
+  labelUp: string;
+  labelDown: string;
+};
+
+type RawStep = Pick<Step, "name" | "kind" | "amountCents" | "note" | "fill">;
+
+function capitalize(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** Bar spanning [from, to] cents, decomposed so it stacks correctly on either side of zero. */
+function toStep(raw: RawStep, from: number, to: number): Step {
+  const lo = Math.min(from, to) / 100;
+  const hi = Math.max(from, to) / 100;
+  const baseUp = Math.max(lo, 0);
+  const deltaUp = Math.max(hi, 0) - baseUp;
+  const baseNeg = Math.min(hi, 0);
+  const deltaNeg = Math.min(lo, 0) - baseNeg;
+  const label =
+    raw.kind === "deduction"
+      ? `−${formatCentsWhole(raw.amountCents)}`
+      : formatCentsWhole(raw.amountCents).replace("-", "−");
+  return {
+    ...raw,
+    runningCents: to,
+    baseUp,
+    deltaUp,
+    baseNeg,
+    deltaNeg,
+    labelUp: hi > 0 ? label : "",
+    labelDown: hi > 0 ? "" : label,
+  };
+}
+
+/**
+ * The full picture where the money goes: income, minus each expense category
+ * (top ones, then an "Other" fold), minus card payments, equals left over.
+ * The result bar wears status color — sign IS status here, deliberately.
+ */
+export function CashWaterfall({ className }: { className?: string }): ReactElement {
+  const { household, debts, incomes, expenses } = useAppData();
+  const [narrow, setNarrow] = useState(false);
+
+  const data = useMemo<Step[]>(() => {
+    const incomeTotal = incomes.reduce((s, i) => s + i.amountCents, 0);
+    const loanTotal = debts
+      .filter((d) => d.kind === "loan" && d.active)
+      .reduce((s, d) => s + d.paymentCents, 0);
+    const totals = new Map<string, number>();
+    for (const e of expenses) {
+      if (e.paidFrom === "card") continue;
+      totals.set(e.category, (totals.get(e.category) ?? 0) + e.amountCents);
+    }
+    if (loanTotal > 0) totals.set("loans", (totals.get("loans") ?? 0) + loanTotal);
+
+    const sorted = [...totals.entries()].filter(([, c]) => c > 0).sort((a, b) => b[1] - a[1]);
+    const head = sorted.slice(0, TOP_CATEGORIES);
+    const otherCents = sorted.slice(TOP_CATEGORIES).reduce((s, [, c]) => s + c, 0);
+    const cardCents =
+      debts
+        .filter((d) => d.kind === "card" && d.active)
+        .reduce((s, d) => s + d.paymentCents, 0) + household.extraMonthlyCents;
+
+    if (incomeTotal === 0 && sorted.length === 0 && cardCents === 0) return [];
+
+    const raw: RawStep[] = [
+      { name: "Income", kind: "income", amountCents: incomeTotal, note: null, fill: "var(--primary)" },
+      ...head.map(([cat, cents], i) => ({
+        name: capitalize(cat),
+        kind: "deduction" as const,
+        amountCents: cents,
+        note: null,
+        fill: categoryColor(household, cat, i),
+      })),
+    ];
+    if (otherCents > 0) {
+      raw.push({
+        name: "Other",
+        kind: "deduction",
+        amountCents: otherCents,
+        note: "smaller categories",
+        fill: MUTED_SERIES,
+      });
+    }
+    if (cardCents > 0) {
+      raw.push({
+        name: "Cards",
+        kind: "deduction",
+        amountCents: cardCents,
+        note:
+          household.extraMonthlyCents > 0
+            ? `card payments incl. ${formatCents(household.extraMonthlyCents)} extra`
+            : "card payments",
+        fill: MUTED_SERIES,
+      });
+    }
+
+    let running = 0;
+    const steps = raw.map((r) => {
+      const prev = running;
+      running = r.kind === "income" ? prev + r.amountCents : prev - r.amountCents;
+      return toStep(r, prev, running);
+    });
+    steps.push(
+      toStep(
+        {
+          name: "Left over",
+          kind: "result",
+          amountCents: running,
+          note: "left for debt each month",
+          fill: running >= 0 ? "var(--status-good)" : "var(--status-crit)",
+        },
+        0,
+        running,
+      ),
+    );
+    return steps;
+  }, [household, debts, incomes, expenses]);
+
+  if (data.length === 0) {
+    return (
+      <div className={cn("flex h-64 items-center justify-center text-center", className)}>
+        <p className="text-sm text-muted-foreground">
+          Add income and expenses to see where the money goes.
+        </p>
+      </div>
+    );
+  }
+
+  const hasNegative = data.some((d) => d.deltaNeg < 0);
+  const tickLimit = narrow ? 6 : 12;
+  const truncate = (name: string): string =>
+    name.length > tickLimit ? `${name.slice(0, tickLimit - 1)}…` : name;
+
+  return (
+    <div className={cn("h-64", className)}>
+      <ResponsiveContainer
+        width="100%"
+        height="100%"
+        onResize={(w) => setNarrow(w > 0 && w < 480)}
+      >
+        <BarChart data={data} margin={{ top: 20, right: 8, bottom: 0, left: 8 }}>
+          <CartesianGrid stroke="var(--grid-hairline)" vertical={false} />
+          <XAxis
+            dataKey="name"
+            interval={0}
+            tickFormatter={truncate}
+            tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+            axisLine={{ stroke: "var(--border)" }}
+            tickLine={false}
+          />
+          <YAxis
+            tickFormatter={(v: number) => formatCentsWhole(v * 100)}
+            tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+            axisLine={false}
+            tickLine={false}
+            width={56}
+          />
+          {hasNegative && <ReferenceLine y={0} stroke="var(--border)" />}
+          <Tooltip
+            cursor={{ fill: "var(--muted-foreground)", fillOpacity: 0.08 }}
+            content={({ active, payload }) => {
+              const step = payload?.[0]?.payload as Step | undefined;
+              if (!active || !step) return null;
+              const signed =
+                step.kind === "deduction"
+                  ? `−${formatCents(step.amountCents)}`
+                  : step.amountCents < 0
+                    ? `−${formatCents(-step.amountCents)}`
+                    : formatCents(step.amountCents);
+              return (
+                <div className="rounded-lg border bg-popover px-3 py-2 text-xs shadow-md">
+                  <p className="font-medium">{step.name}</p>
+                  <p className="tnum mt-0.5 text-muted-foreground">{signed}/mo</p>
+                  {step.note && <p className="mt-0.5 text-muted-foreground">{step.note}</p>}
+                  {step.kind === "deduction" && (
+                    <p className="tnum mt-1 border-t pt-1 font-medium">
+                      {step.runningCents < 0 ? "−" : ""}
+                      {formatCents(Math.abs(step.runningCents))} left
+                    </p>
+                  )}
+                </div>
+              );
+            }}
+          />
+          <Bar dataKey="baseUp" stackId="w" fill="transparent" isAnimationActive={false} maxBarSize={24} />
+          <Bar dataKey="deltaUp" stackId="w" isAnimationActive={false} maxBarSize={24} radius={[4, 4, 0, 0]}>
+            {data.map((d, i) => (
+              <Cell key={`${d.name}-${i}`} fill={d.fill} />
+            ))}
+            <LabelList
+              dataKey="labelUp"
+              position="top"
+              fill="var(--foreground)"
+              fontSize={10}
+              className="tnum"
+            />
+          </Bar>
+          <Bar dataKey="baseNeg" stackId="w" fill="transparent" isAnimationActive={false} maxBarSize={24} />
+          <Bar dataKey="deltaNeg" stackId="w" isAnimationActive={false} maxBarSize={24} radius={[0, 0, 4, 4]}>
+            {data.map((d, i) => (
+              <Cell key={`${d.name}-${i}`} fill={d.fill} />
+            ))}
+            <LabelList
+              dataKey="labelDown"
+              position="bottom"
+              fill="var(--foreground)"
+              fontSize={10}
+              className="tnum"
+            />
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
