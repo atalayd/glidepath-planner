@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState, type ReactElement } from "react";
 import { useAppData } from "@/components/layout/app-shell";
 import { AccountSheet } from "@/components/networth/account-sheet";
 import { NetWorthChart } from "@/components/networth/networth-chart";
-import { PlaidConnect } from "@/components/networth/plaid-connect";
+import { DemoBankSync, PlaidConnect } from "@/components/networth/plaid-connect";
 import { OwnerChip } from "@/components/owner-chip";
 import { StatTile } from "@/components/stat-tile";
 import { Button } from "@/components/ui/button";
@@ -91,7 +91,9 @@ export default function NetWorthPage(): ReactElement {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {!demoMode && (
+          {demoMode ? (
+            <DemoBankSync />
+          ) : (
             <PlaidConnect
               householdId={household.id}
               hasLinkedAccounts={accounts.some((a) => a.plaidItemId !== null)}
