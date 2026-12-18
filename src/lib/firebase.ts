@@ -14,14 +14,16 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID ?? "",
 };
 
-export const demoMode = process.env.NEXT_PUBLIC_DEMO === "true";
-export const firebaseConfigured = Boolean(
+const firebaseConfigured = Boolean(
   firebaseConfig.apiKey && firebaseConfig.authDomain && firebaseConfig.projectId && firebaseConfig.appId,
 );
 
+// A fresh clone has no Firebase project, so it opens the sample household.
+export const demoMode = process.env.NEXT_PUBLIC_DEMO === "true" || !firebaseConfigured;
+
 // Keep Firebase out of static prerendering and the local demo, even if keys are set.
 function firebaseApp() {
-  if (demoMode || !firebaseConfigured) throw new Error("Firebase is unavailable in this build.");
+  if (demoMode) throw new Error("Firebase is unavailable in this build.");
   return getApps()[0] ?? initializeApp(firebaseConfig);
 }
 

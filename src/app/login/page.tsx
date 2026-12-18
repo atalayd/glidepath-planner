@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { demoMode, firebaseConfigured } from "@/lib/firebase";
+import { demoMode } from "@/lib/firebase";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { signInWithGoogle, useAuth } from "@/hooks/useAuth";
@@ -39,13 +39,7 @@ export default function LoginPage() {
         </p>
       </div>
       <div className="flex w-full max-w-sm flex-col items-center gap-3 rounded-2xl border bg-card p-8 shadow-sm">
-        {demoMode ? <p>Opening the demo...</p> : !firebaseConfigured ? (
-          <div className="space-y-2 text-sm">
-            <h2 className="font-semibold">Glidepath needs a configuration</h2>
-            <p>To try the sample household, set <code>NEXT_PUBLIC_DEMO=true</code> in <code>.env.local</code> and restart the app.</p>
-            <p>For Google sign-in, follow the Firebase setup in the README.</p>
-          </div>
-        ) : (
+        {demoMode ? <p role="status">Opening the sample household…</p> : (
           <>
             <Button size="lg" className="w-full" onClick={handleSignIn} disabled={busy}>
               {busy ? "Signing in…" : "Continue with Google"}

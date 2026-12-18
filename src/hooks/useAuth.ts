@@ -4,7 +4,7 @@ import {
   GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User,
 } from "firebase/auth";
 import { useEffect, useState } from "react";
-import { demoMode, firebaseConfigured, getAppAuth } from "@/lib/firebase";
+import { demoMode, getAppAuth } from "@/lib/firebase";
 
 export type AppUser = Pick<User, "uid" | "displayName" | "email" | "photoURL">;
 
@@ -12,10 +12,10 @@ const demoProfile: AppUser = { uid: "demo", displayName: "Demo", email: null, ph
 
 export function useAuth(): { user: AppUser | null; loading: boolean } {
   const [user, setUser] = useState<AppUser | null>(demoMode ? demoProfile : null);
-  const [loading, setLoading] = useState(!demoMode && firebaseConfigured);
+  const [loading, setLoading] = useState(!demoMode);
 
   useEffect(() => {
-    if (demoMode || !firebaseConfigured) return;
+    if (demoMode) return;
     return onAuthStateChanged(getAppAuth(), (next) => {
       setUser(next);
       setLoading(false);
