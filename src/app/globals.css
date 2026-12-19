@@ -90,6 +90,8 @@
 }
 
 .dark {
+  /* dark native scrollbars, date pickers and select menus */
+  color-scheme: dark;
   --background: #0b0e14;
   --foreground: #f2f5f9;
   --card: #131a26;
@@ -144,6 +146,13 @@
   html {
     @apply font-sans;
   }
+}
+
+/* Recharts makes charts focusable; a mouse click shouldn't leave a box around the chart. Keyboard focus keeps its ring. */
+.recharts-wrapper:focus:not(:focus-visible),
+.recharts-surface:focus:not(:focus-visible),
+.recharts-sector:focus:not(:focus-visible) {
+  outline: none;
 }
 
 @layer utilities {
