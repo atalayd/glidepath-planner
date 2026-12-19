@@ -145,6 +145,8 @@
   }
   html {
     @apply font-sans;
+    /* Keeps the page from jumping sideways when a short view hides the scrollbar. */
+    scrollbar-gutter: stable;
   }
 }
 
