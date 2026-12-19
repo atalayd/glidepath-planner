@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import * as XLSX from "xlsx";
 import { parseWorkbook } from "./parse-workbook";
@@ -39,6 +40,16 @@ describe("Excel budget import", () => {
     const result = parseWorkbook(book([headers, ["Backup", 0, null, null, null, null, null, 0]], "xls"), "2026-12");
     expect(result.cards[0]).toMatchObject({ balanceCents: 0, promoEndMonth: null, dueDay: null });
     expect(result.expenses).toHaveLength(0);
+  });
+
+  it("imports the sample workbook that ships for the Import page", () => {
+    const file = readFileSync(new URL("../../public/sample-budget.xlsx", import.meta.url));
+    const buffer = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength);
+    const result = parseWorkbook(buffer, "2026-12");
+    expect(result.cards.map((c) => c.name)).toEqual(["Sofa store card", "Phone upgrade card", "Holiday card"]);
+    expect(result.cards[0]).toMatchObject({ balanceCents: 1850_00, paymentCents: 210_00, promoEndMonth: "2027-08" });
+    expect(result.expenses).toHaveLength(5);
+    expect(result.expenses.filter((e) => e.paidFrom === "card").map((e) => e.name)).toEqual(["Internet", "Subscriptions"]);
   });
 
   it("rejects empty, corrupt, headerless and heading-only files", () => {

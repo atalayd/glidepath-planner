@@ -113,6 +113,16 @@ export default function ImportPage() {
           <p>For expenses, use J (name) and M (monthly amount). K (source) and L (due day) are optional.
             Use “card” in K for expenses paid by credit card.</p>
           <p>A row labeled “Total” in A or J ends that table.</p>
+          <p>
+            <a
+              href="/sample-budget.xlsx"
+              download
+              className="font-medium text-primary underline-offset-2 hover:underline"
+            >
+              Download a sample workbook
+            </a>{" "}
+            with made-up cards and bills laid out this way.
+          </p>
         </div>
       </details>
 
