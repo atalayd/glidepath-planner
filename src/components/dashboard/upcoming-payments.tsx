@@ -53,8 +53,10 @@ const KIND_ICON: Record<ScheduleEvent["kind"], LucideIcon> = {
 
 const REASON_LABEL = { "no-account": "no paying account", "no-date": "no due day" } as const;
 
-const DESKTOP_COLUMNS = "lg:grid-cols-[4.5rem_minmax(0,1fr)_6rem_7.5rem_7.5rem]";
-const DESKTOP_COLUMNS_NO_BALANCE = "lg:grid-cols-[4.5rem_minmax(0,1fr)_6rem_7.5rem]";
+const DESKTOP_COLUMNS =
+  "lg:grid-cols-[4.5rem_minmax(0,1fr)_6rem_7.5rem_7.5rem] xl:grid-cols-[4.5rem_minmax(0,1fr)_9rem_7.5rem_7.5rem]";
+const DESKTOP_COLUMNS_NO_BALANCE =
+  "lg:grid-cols-[4.5rem_minmax(0,1fr)_6rem_7.5rem] xl:grid-cols-[4.5rem_minmax(0,1fr)_9rem_7.5rem]";
 const FOCUS_RING = "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none";
 
 const toFilter = (value: string): AgendaFilter => {
@@ -97,9 +99,8 @@ function DateCell({ date, today }: { date: IsoDate; today: IsoDate }): ReactElem
   );
 }
 
-function EventLabel({ event, ctx }: { event: ScheduleEvent; ctx: RowContext }): ReactElement {
+function EventLabel({ event, owner }: { event: ScheduleEvent; owner?: string | undefined }): ReactElement {
   const Icon = KIND_ICON[event.kind];
-  const owner = event.kind === "debt" ? ctx.ownerByDebt.get(event.itemId) : undefined;
   return (
     <span className="flex min-w-0 items-center gap-2">
       <Icon
@@ -128,6 +129,7 @@ function EventRowBody({
   ctx: RowContext;
 }): ReactElement {
   const income = event.cents > 0;
+  const owner = event.kind === "debt" ? ctx.ownerByDebt.get(event.itemId) : undefined;
   const account = accountName(ctx, event.accountId);
   const accountText = income ? `→ ${account}` : `${account} →`;
   const amount = (
@@ -145,7 +147,7 @@ function EventRowBody({
         )}
       >
         <span>{showDate && <DateCell date={event.date} today={ctx.today} />}</span>
-        <EventLabel event={event} ctx={ctx} />
+        <EventLabel event={event} owner={owner} />
         <span className="tnum truncate text-xs text-muted-foreground">{accountText}</span>
         <span className="text-right">{amount}</span>
         {ctx.showBalance && (
@@ -156,10 +158,12 @@ function EventRowBody({
       </span>
       <span className="block lg:hidden">
         <span className="flex items-center justify-between gap-3">
-          <EventLabel event={event} ctx={ctx} />
+          <EventLabel event={event} />
           <span className="shrink-0 text-sm">{amount}</span>
         </span>
-        <span className="tnum mt-0.5 flex flex-wrap gap-x-1.5 text-xs text-muted-foreground">
+        {/* The owner chip sits with the details here, so the name keeps the row's width. */}
+        <span className="tnum mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
+          {owner !== undefined && <OwnerChip owner={owner} className="mr-0.5" />}
           <span>
             {event.date === ctx.today ? "Today" : `${weekdayLabel(event.date)} ${dayLabel(event.date)}`}
           </span>
