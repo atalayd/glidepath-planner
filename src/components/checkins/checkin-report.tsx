@@ -193,14 +193,16 @@ export function CheckinReport({ checkin }: { checkin: Checkin }): ReactElement {
           <Callout text={checkin.notes.changes} />
         </Panel>
 
-        <Panel
-          id="questions"
-          title="Open questions"
-          right={<Figure>{checkin.openQuestions.length} open</Figure>}
-          defaultOpen
-        >
-          <QuestionLists open={checkin.openQuestions} answered={checkin.answered} />
-        </Panel>
+        {checkin.openQuestions.length + checkin.answered.length > 0 && (
+          <Panel
+            id="questions"
+            title="Open questions"
+            right={<Figure>{checkin.openQuestions.length} open</Figure>}
+            defaultOpen={checkin.openQuestions.length > 0}
+          >
+            <QuestionLists open={checkin.openQuestions} answered={checkin.answered} />
+          </Panel>
+        )}
 
         <Panel id="method" title="About these numbers">
           <p className="text-sm text-muted-foreground">

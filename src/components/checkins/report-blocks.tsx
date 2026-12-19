@@ -253,7 +253,7 @@ export function QuestionLists({
       {[
         { title: "Still need from you", items: open, Icon: CircleHelp },
         { title: "Done with your answers", items: answered, Icon: CheckCircle2 },
-      ].map(({ title, items, Icon }) => (
+      ].filter(({ items }) => items.length > 0).map(({ title, items, Icon }) => (
         <div key={title}>
           <h3 className="mb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{title}</h3>
           <ul className="divide-y">
