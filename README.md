@@ -12,7 +12,7 @@ Glidepath is a budget planner for a household paying down credit cards on 0% off
 - Try a purchase, a new card or a loan on the Plan page before you commit to it.
 - Go through a month of spending in Check-ins, sorted into needed, one-off and could cut.
 - Follow net worth over time.
-- Import cards and expenses from an Excel sheet.
+- Import cards and expenses from an Excel sheet. [sample-budget.xlsx](public/sample-budget.xlsx) shows the layout it reads.
 - Ask the assistant about the plan. It answers with figures and small charts.
 
 ## Try it in two minutes
@@ -20,6 +20,8 @@ Glidepath is a budget planner for a household paying down credit cards on 0% off
 You need Node.js 22 or 24 and pnpm 10.
 
 ```sh
+git clone https://github.com/atalayd/glidepath-planner.git
+cd glidepath-planner
 pnpm install
 pnpm dev
 ```
@@ -64,7 +66,7 @@ To keep a household between visits:
 2. Deploy [firestore.rules](firestore.rules). A signed-in user can only read and write households they belong to.
 3. Copy [.env.example](.env.example) to `.env.local`, fill in the six `NEXT_PUBLIC_FIREBASE_*` values and restart `pnpm dev`. Set `NEXT_PUBLIC_DEMO=true` if you want the sample household even with Firebase configured.
 
-Bank sync and the assistant run as Cloud Functions in [functions](functions), which need Node 22 and the Blaze plan. Store `PLAID_CLIENT_ID`, `PLAID_SECRET` and `OPENROUTER_API_KEY` with `firebase functions:secrets:set`. Plaid runs against its sandbox unless you set `PLAID_ENV`, and the assistant uses a free OpenRouter model unless you set `AI_MODEL`. The browser never sees these keys.
+Bank sync and the assistant run as Cloud Functions in [functions](functions), which need Node 22 and the Blaze plan. Store `PLAID_CLIENT_ID`, `PLAID_SECRET` and `OPENROUTER_API_KEY` with `firebase functions:secrets:set`, which puts them in Cloud Secret Manager for the functions to read. Plaid runs against its sandbox unless you set `PLAID_ENV`, and the assistant uses a free OpenRouter model unless you set `AI_MODEL`.
 
 To run the checks:
 
