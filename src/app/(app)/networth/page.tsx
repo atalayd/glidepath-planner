@@ -37,9 +37,13 @@ function AccountRow({ account, onEdit }: { account: Account; onEdit: () => void 
     >
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{account.name}</p>
-        <p className="text-xs text-muted-foreground">{TYPE_LABEL[account.type]}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-xs text-muted-foreground">{TYPE_LABEL[account.type]}</p>
+          {/* On phones the chip sits under the name so the name keeps the row's width. */}
+          <OwnerChip owner={account.owner} className="sm:hidden" />
+        </div>
       </div>
-      <OwnerChip owner={account.owner} />
+      <OwnerChip owner={account.owner} className="hidden sm:inline-flex" />
       <p className="tnum w-28 text-right text-sm font-semibold">
         {formatCents(account.balanceCents)}
       </p>
