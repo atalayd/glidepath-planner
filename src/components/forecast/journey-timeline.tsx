@@ -40,14 +40,17 @@ type Entry = {
   chip: Chip;
 };
 
-function entryFor(m: Milestone): Entry {
+function entryFor(m: Milestone, debtFreeMonth: YearMonth | null): Entry {
   switch (m.kind) {
     case "payoff":
       return {
         icon: <CircleCheck className="size-4 text-primary" />,
         dot: "bg-primary",
         title: `${m.cardName} paid off`,
-        sub: "its payment moves to the next card",
+        sub:
+          m.month === debtFreeMonth
+            ? "no cards are left, so its payment returns to your cash flow"
+            : "its payment moves to the next card",
         chip:
           m.freesCents > 0 ? { text: `+${formatCents(m.freesCents)}/mo`, tone: "primary" } : null,
       };
@@ -110,7 +113,7 @@ export function JourneyTimeline({
   return (
     <ol className="relative">
       {milestones.map((m, i) => {
-        const e = entryFor(m);
+        const e = entryFor(m, debtFreeMonth);
         const prev = milestones[i - 1];
         const showMonth = prev === undefined || prev.month !== m.month;
         return (
