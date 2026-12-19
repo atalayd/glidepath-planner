@@ -105,6 +105,7 @@ export function NetWorthChart({
                 tickLine={false}
                 interval="preserveStartEnd"
                 minTickGap={48}
+                tickMargin={8}
               />
               <YAxis
                 tickFormatter={(v: number) => formatCentsWhole(v * 100)}
@@ -150,6 +151,7 @@ export function NetWorthChart({
                 tickLine={false}
                 interval="preserveStartEnd"
                 minTickGap={48}
+                tickMargin={8}
               />
               <YAxis
                 tickFormatter={(v: number) => formatCentsWhole(v * 100)}

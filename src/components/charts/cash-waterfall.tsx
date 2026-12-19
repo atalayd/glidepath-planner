@@ -97,8 +97,9 @@ export function CashWaterfall({ className }: { className?: string }): ReactEleme
     if (loanTotal > 0) totals.set("loans", (totals.get("loans") ?? 0) + loanTotal);
 
     const sorted = [...totals.entries()].filter(([, c]) => c > 0).sort((a, b) => b[1] - a[1]);
-    const head = sorted.slice(0, TOP_CATEGORIES);
-    const otherCents = sorted.slice(TOP_CATEGORIES).reduce((s, [, c]) => s + c, 0);
+    // Folding a single category into "Other" would only hide its name.
+    const head = sorted.length > TOP_CATEGORIES + 1 ? sorted.slice(0, TOP_CATEGORIES) : sorted;
+    const otherCents = sorted.slice(head.length).reduce((s, [, c]) => s + c, 0);
     const cardCents =
       debts
         .filter((d) => d.kind === "card" && d.active)

@@ -227,7 +227,7 @@ export function PayoffTimeline({
             <span
               key={t}
               className={cn(
-                "absolute top-0 text-[11px] text-muted-foreground",
+                "absolute top-0 whitespace-nowrap text-[11px] text-muted-foreground",
                 t !== start && "-translate-x-1/2",
               )}
               style={{ left: `${pct(t)}%` }}
@@ -264,7 +264,13 @@ export function PayoffTimeline({
                       <Pencil className="size-3.5" />
                     </button>
                   )}
-                  <span className="truncate text-sm">{row.name}</span>
+                  {/* Below sm the bar is too short for the in-bar balance chip, so it moves under the name. */}
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm">{row.name}</span>
+                    <span className="tnum block text-[10px] leading-3 text-muted-foreground sm:hidden">
+                      {formatCentsWhole(row.balanceCents)}
+                    </span>
+                  </span>
                   <OwnerChip owner={row.owner} className="hidden border-0 px-0 xl:inline-flex" />
                 </div>
                 <div className="hidden w-24 shrink-0 items-baseline justify-end gap-0.5 pr-3 sm:flex">
@@ -291,7 +297,7 @@ export function PayoffTimeline({
                         : `${row.name}: not paid off within the plan`
                     }
                   />
-                  <span className="tnum pointer-events-none absolute left-1 top-1/2 -translate-y-1/2 rounded bg-card/90 px-1.5 py-px text-[10px] font-medium">
+                  <span className="tnum pointer-events-none absolute left-1 top-1/2 hidden -translate-y-1/2 rounded bg-card/90 px-1.5 py-px text-[10px] font-medium sm:block">
                     {formatCentsWhole(row.balanceCents)}
                   </span>
                   {row.lots.length > 0
