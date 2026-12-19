@@ -121,7 +121,8 @@ export function ColorSettings() {
                   <span className="truncate text-sm capitalize">{category}</span>
                 </span>
                 <SwatchRow
-                  name={category}
+                  // Keys are stored lowercase; the label reads them the way the row shows them.
+                  name={category.charAt(0).toUpperCase() + category.slice(1)}
                   selected={household.categoryColors?.[category]}
                   onPick={(slot) => setCategorySlot(category, slot)}
                   onAuto={() => setCategorySlot(category, null)}
