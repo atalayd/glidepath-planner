@@ -22,6 +22,9 @@ import { useDrawIn } from "@/components/charts/use-draw-in";
 /** Categories shown as their own bar; the rest fold into "Other". */
 const TOP_CATEGORIES = 4;
 
+/** Longest category name the axis shows before cutting it with an ellipsis. */
+const TICK_LIMIT = 12;
+
 type StepKind = "income" | "deduction" | "result";
 
 type Step = {
@@ -45,6 +48,13 @@ type Step = {
 };
 
 type RawStep = Pick<Step, "name" | "kind" | "amountCents" | "note" | "color">;
+
+/** "$4k" ticks, so a phone-width axis doesn't run its labels together. */
+function compactDollars(v: number): string {
+  if (Math.abs(v) < 1000) return formatCentsWhole(v * 100);
+  const k = (Math.abs(v) / 1000).toLocaleString("en-US", { maximumFractionDigits: 1 });
+  return `${v < 0 ? "-" : ""}$${k}k`;
+}
 
 function capitalize(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
@@ -82,7 +92,9 @@ function toStep(raw: RawStep, from: number, to: number): Step {
 export function CashWaterfall({ className }: { className?: string }): ReactElement {
   const drawIn = useDrawIn();
   const { household, debts, incomes, expenses } = useAppData();
-  const [narrow, setNarrow] = useState(false);
+  // On a phone eight upright bars leave no room for their names and amounts,
+  // so the waterfall lies on its side with one row per step.
+  const [sideways, setSideways] = useState(false);
 
   const data = useMemo<Step[]>(() => {
     const incomeTotal = incomes.reduce((s, i) => s + i.amountCents, 0);
@@ -97,9 +109,13 @@ export function CashWaterfall({ className }: { className?: string }): ReactEleme
     if (loanTotal > 0) totals.set("loans", (totals.get("loans") ?? 0) + loanTotal);
 
     const sorted = [...totals.entries()].filter(([, c]) => c > 0).sort((a, b) => b[1] - a[1]);
+    // The "other" category joins the fold, or the chart would show two "Other" bars.
+    const named = sorted.filter(([cat]) => cat !== "other");
     // Folding a single category into "Other" would only hide its name.
-    const head = sorted.length > TOP_CATEGORIES + 1 ? sorted.slice(0, TOP_CATEGORIES) : sorted;
-    const otherCents = sorted.slice(head.length).reduce((s, [, c]) => s + c, 0);
+    const head = named.length > TOP_CATEGORIES + 1 ? named.slice(0, TOP_CATEGORIES) : named;
+    const foldsSmaller = head.length < named.length;
+    const otherCents =
+      named.slice(head.length).reduce((s, [, c]) => s + c, 0) + (totals.get("other") ?? 0);
     const cardCents =
       debts
         .filter((d) => d.kind === "card" && d.active)
@@ -122,7 +138,7 @@ export function CashWaterfall({ className }: { className?: string }): ReactEleme
         name: "Other",
         kind: "deduction",
         amountCents: otherCents,
-        note: "smaller categories",
+        note: foldsSmaller ? "smaller categories" : null,
         color: MUTED_SERIES,
       });
     }
@@ -172,35 +188,78 @@ export function CashWaterfall({ className }: { className?: string }): ReactEleme
   }
 
   const hasNegative = data.some((d) => d.deltaNeg < 0);
-  const tickLimit = narrow ? 6 : 12;
   const truncate = (name: string): string =>
-    name.length > tickLimit ? `${name.slice(0, tickLimit - 1)}…` : name;
+    name.length > TICK_LIMIT ? `${name.slice(0, TICK_LIMIT - 1)}…` : name;
+  const tick = { fill: "var(--muted-foreground)", fontSize: 11 };
 
   return (
     <div className={cn("h-64", className)}>
       <ResponsiveContainer
         width="100%"
         height="100%"
-        onResize={(w) => setNarrow(w > 0 && w < 480)}
+        onResize={(w) => setSideways(w > 0 && w < 480)}
       >
-        <BarChart data={data} margin={{ top: 20, right: 8, bottom: 0, left: 8 }}>
-          <CartesianGrid stroke="var(--grid-hairline)" vertical={false} />
-          <XAxis
-            dataKey="name"
-            interval={0}
-            tickFormatter={truncate}
-            tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
-            axisLine={{ stroke: "var(--border)" }}
-            tickLine={false}
+        <BarChart
+          data={data}
+          layout={sideways ? "vertical" : "horizontal"}
+          // Positive and negative pieces stack out from zero on their own sides; with the
+          // default offset a step that crosses zero lost the part below it.
+          stackOffset="sign"
+          margin={
+            sideways
+              ? { top: 0, right: 16, bottom: 0, left: 0 }
+              : { top: 20, right: 8, bottom: 0, left: 8 }
+          }
+        >
+          <CartesianGrid
+            stroke="var(--grid-hairline)"
+            vertical={sideways}
+            horizontal={!sideways}
           />
-          <YAxis
-            tickFormatter={(v: number) => formatCentsWhole(v * 100)}
-            tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
-            axisLine={false}
-            tickLine={false}
-            width={56}
-          />
-          {hasNegative && <ReferenceLine y={0} stroke="var(--border)" />}
+          {sideways ? (
+            <XAxis
+              type="number"
+              tickFormatter={compactDollars}
+              tick={tick}
+              axisLine={false}
+              tickLine={false}
+            />
+          ) : (
+            <XAxis
+              dataKey="name"
+              interval={0}
+              tickFormatter={truncate}
+              tick={tick}
+              axisLine={{ stroke: "var(--border)" }}
+              tickLine={false}
+            />
+          )}
+          {sideways ? (
+            <YAxis
+              type="category"
+              dataKey="name"
+              interval={0}
+              tickFormatter={truncate}
+              tick={tick}
+              axisLine={{ stroke: "var(--border)" }}
+              tickLine={false}
+              width="auto"
+            />
+          ) : (
+            <YAxis
+              tickFormatter={(v: number) => formatCentsWhole(v * 100)}
+              tick={tick}
+              axisLine={false}
+              tickLine={false}
+              width={56}
+            />
+          )}
+          {hasNegative &&
+            (sideways ? (
+              <ReferenceLine x={0} stroke="var(--border)" />
+            ) : (
+              <ReferenceLine y={0} stroke="var(--border)" />
+            ))}
           <Tooltip
             cursor={{ fill: "var(--muted-foreground)", fillOpacity: 0.08 }}
             content={({ active, payload }) => {
@@ -228,26 +287,42 @@ export function CashWaterfall({ className }: { className?: string }): ReactEleme
             }}
           />
           <Bar dataKey="baseUp" stackId="w" fill="transparent" isAnimationActive={false} maxBarSize={24} />
-          <Bar dataKey="deltaUp" stackId="w" {...drawIn} maxBarSize={24} radius={[4, 4, 0, 0]}>
+          <Bar
+            dataKey="deltaUp"
+            stackId="w"
+            {...drawIn}
+            maxBarSize={24}
+            radius={sideways ? [0, 4, 4, 0] : [4, 4, 0, 0]}
+          >
             {data.map((d, i) => (
               <Cell key={`${d.name}-${i}`} fill={d.color} />
             ))}
             <LabelList
               dataKey="labelUp"
-              position="top"
+              position={sideways ? "right" : "top"}
               fill="var(--foreground)"
               fontSize={10}
               className="tnum"
             />
           </Bar>
           <Bar dataKey="baseNeg" stackId="w" fill="transparent" isAnimationActive={false} maxBarSize={24} />
-          <Bar dataKey="deltaNeg" stackId="w" {...drawIn} maxBarSize={24} radius={[0, 0, 4, 4]}>
+          <Bar
+            dataKey="deltaNeg"
+            stackId="w"
+            {...drawIn}
+            maxBarSize={24}
+            // Recharts mirrors the corners of a bar that grows below zero, so the same
+            // radius rounds its far end instead of the end at zero.
+            radius={sideways ? [0, 4, 4, 0] : [4, 4, 0, 0]}
+          >
             {data.map((d, i) => (
               <Cell key={`${d.name}-${i}`} fill={d.color} />
             ))}
             <LabelList
               dataKey="labelDown"
-              position="bottom"
+              // Label sides are mirrored the same way: "left" lands just right of where a
+              // sideways bar below zero starts, beside every other amount.
+              position={sideways ? "left" : "bottom"}
               fill="var(--foreground)"
               fontSize={10}
               className="tnum"
