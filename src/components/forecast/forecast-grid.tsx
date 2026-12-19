@@ -87,7 +87,8 @@ export function ForecastGrid({
       )}
     <div
       className={cn(
-        "min-w-0 rounded-2xl border bg-card",
+        // overflow-hidden keeps the footer row's square cells inside the rounded corners.
+        "min-w-0 overflow-hidden rounded-2xl border bg-card",
         expanded && "fixed inset-2 z-50 flex flex-col shadow-2xl md:inset-6",
       )}
     >
