@@ -15,17 +15,17 @@ import { formatCents, formatCentsWhole } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 const MILESTONE_ORDER: Record<Milestone["kind"], number> = {
-  payoff: 0,
-  "promo-miss": 1,
-  "promo-ok": 2,
-  "loan-end": 3,
-  event: 4,
+  event: 0,
+  payoff: 1,
+  "promo-miss": 2,
+  "promo-ok": 3,
+  "loan-end": 4,
 };
 
 /**
  * Every story beat the plan produces: card payoffs, 0% windows closing (kept
  * or missed), loan payments ending, and planned events starting. Sorted by
- * month, then by narrative weight within a month.
+ * month, then planned events first, so a payment added in a month reads before the payoff it causes.
  */
 function buildMilestones(plan: PlanInput, result: ForecastResult): Milestone[] {
   const cardById = new Map(plan.cards.map((c) => [c.id, c]));
