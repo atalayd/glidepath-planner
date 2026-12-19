@@ -84,12 +84,12 @@ function AccountForm({ householdId, owners, account, onClose }: AccountFormProps
     const today = currentIsoDate();
     const missing = [!name.trim() && "a name", !owner.trim() && "an owner"].filter(Boolean);
     if (missing.length) return setError(`Add ${missing.join(" and ")}.`);
-    if (balanceCents === null) return setError("Balance must look like 1234.56 or -123.45");
+    if (balanceCents === null) return setError("Balance must be a number like 1234.56 or -123.45.");
     const balanceChanged = account !== null && balanceCents !== account.balanceCents;
     const asOf =
       balanceChanged && !asOfTouched ? today : balanceAsOf || today;
-    if (!isValidIsoDate(asOf)) return setError("Balance as-of date isn't a valid date");
-    if (asOf > today) return setError("Balance as-of date can't be in the future");
+    if (!isValidIsoDate(asOf)) return setError("Balance as-of date isn't a valid date.");
+    if (asOf > today) return setError("Balance as-of date can't be in the future.");
     setBusy(true);
     setError(null);
     try {

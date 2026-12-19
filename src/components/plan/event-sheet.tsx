@@ -92,24 +92,24 @@ function EventForm({ householdId, tags, debts, event, onClose }: EventFormProps)
 
   const submit = async () => {
     if (!label.trim()) return setError("Add a name.");
-    if (parsedAmount === null) return setError("Amount must look like 1234.56");
-    if (!/^\d{4}-\d{2}$/.test(month)) return setError("Pick a month");
-    if (kind === "purchase" && !targetDebtId) return setError("Pick the card it lands on");
+    if (parsedAmount === null) return setError("Amount must be a number like 1234.56.");
+    if (!/^\d{4}-\d{2}$/.test(month)) return setError("Pick a month.");
+    if (kind === "purchase" && !targetDebtId) return setError("Pick the card it lands on.");
     const promo = promoMonths ? Number(promoMonths) : null;
     if (promo !== null && (!Number.isInteger(promo) || promo < 1)) {
-      return setError("Promo months must be a whole number");
+      return setError("Promo months must be a whole number.");
     }
     if (kind === "new-loan") {
       if (parsedTerm === null || !Number.isInteger(parsedTerm) || parsedTerm < 1) {
-        return setError("Term months must be a whole number");
+        return setError("Term months must be a whole number.");
       }
       if (!Number.isFinite(parsedAprBps) || parsedAprBps < 0) {
-        return setError("APR must be a percentage like 7.99");
+        return setError("APR must be a percentage like 7.99.");
       }
     }
     const parsedPayment = payment ? parseDollarsToCents(payment) : null;
     if (kind === "new-card" && payment && parsedPayment === null) {
-      return setError("Payment must look like 125.00");
+      return setError("Payment must be a number like 125.00.");
     }
 
     setBusy(true);

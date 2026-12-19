@@ -81,21 +81,21 @@ function EntryForm({ householdId, categories, entry, onClose }: EntryFormProps) 
   const submit = async () => {
     const amountCents = parseDollarsToCents(amount || "");
     if (!name.trim()) return setError("Add a name.");
-    if (amountCents === null) return setError("Amount must look like 1234.56");
+    if (amountCents === null) return setError("Amount must be a number like 1234.56.");
     const due = dueDay ? Number(dueDay) : null;
     if (due !== null && (!Number.isInteger(due) || due < 1 || due > 31)) {
       return setError("Due day must be between 1 and 31.");
     }
     const nextAmountCents = nextAmount.trim() ? parseDollarsToCents(nextAmount) : null;
     if (nextAmount.trim() && nextAmountCents === null) {
-      return setError("Next deposit amount must look like 1234.56");
+      return setError("Next deposit amount must be a number like 1234.56.");
     }
     if (!isExpense) {
       if ((nextDate === "") !== (nextAmountCents === null)) {
-        return setError("Enter both a date and an amount for the next deposit, or clear both");
+        return setError("Enter both a date and an amount for the next deposit, or clear both.");
       }
       if (nextDate !== "" && !isValidIsoDate(nextDate)) {
-        return setError("Next deposit date isn't a valid date");
+        return setError("Next deposit date isn't a valid date.");
       }
     }
     setBusy(true);

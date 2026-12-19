@@ -232,16 +232,16 @@ function DebtForm({ householdId, owners, tags, debt, onClose }: DebtFormProps) {
       document.getElementById(firstMissing.id)?.focus();
       return setError(`Add ${missing.map((m) => m.label).join(" and ")}.`);
     }
-    if (balanceCents === null) return setError("Balance must be an amount like 1234.56");
-    if (paymentCents === null) return setError("Payment must be an amount like 125.00");
-    if (limitCents === null) return setError("Limit must be an amount like 10000");
+    if (balanceCents === null) return setError("Balance must be a number like 1234.56.");
+    if (paymentCents === null) return setError("Payment must be a number like 125.00.");
+    if (limitCents === null) return setError("Limit must be a number like 10000.");
     const dueDay = draft.dueDay ? Number(draft.dueDay) : null;
     if (dueDay !== null && (!Number.isInteger(dueDay) || dueDay < 1 || dueDay > 31)) {
       return setError("Due day must be between 1 and 31.");
     }
     const apr = draft.apr.trim() ? Number(draft.apr) : null;
     if (apr !== null && (!Number.isFinite(apr) || apr < 0 || apr > 100)) {
-      return setError("APR must be a percentage between 0 and 100");
+      return setError("APR must be a percentage between 0 and 100.");
     }
     if (
       draft.kind === "loan" &&
@@ -249,26 +249,26 @@ function DebtForm({ householdId, owners, tags, debt, onClose }: DebtFormProps) {
       draft.endMonth &&
       draft.endMonth < draft.startMonth
     ) {
-      return setError("Last payment can't be before the first payment");
+      return setError("Last payment can't be before the first payment.");
     }
 
     const nextDueAmountCents = draft.nextDueAmount.trim()
       ? parseDollarsToCents(draft.nextDueAmount)
       : null;
     if (draft.nextDueAmount.trim() && nextDueAmountCents === null) {
-      return setError("Next payment amount must be an amount like 125.00");
+      return setError("Next payment amount must be a number like 125.00.");
     }
     if ((draft.nextDueDate === "") !== (nextDueAmountCents === null)) {
-      return setError("Enter both a date and an amount for the next payment, or clear both");
+      return setError("Enter both a date and an amount for the next payment, or clear both.");
     }
     if (draft.nextDueDate !== "" && !isValidIsoDate(draft.nextDueDate)) {
-      return setError("Next payment date isn't a valid date");
+      return setError("Next payment date isn't a valid date.");
     }
     const typicalStatementCents = draft.typicalStatement.trim()
       ? parseDollarsToCents(draft.typicalStatement)
       : null;
     if (draft.typicalStatement.trim() && typicalStatementCents === null) {
-      return setError("Typical statement must be an amount like 450.00");
+      return setError("Typical statement must be a number like 450.00.");
     }
 
     const lots: Lot[] = [];
@@ -276,9 +276,9 @@ function DebtForm({ householdId, owners, tags, debt, onClose }: DebtFormProps) {
       for (const lot of draft.lots) {
         const label = lot.label.trim();
         const principalCents = parseDollarsToCents(lot.principal);
-        if (!label) return setError("Every lot needs a label");
+        if (!label) return setError("Every lot needs a label.");
         if (principalCents === null) {
-          return setError(`Lot "${label}" needs a principal like 1234.56`);
+          return setError(`The principal for lot "${label}" must be a number like 1234.56.`);
         }
         lots.push({
           id: lot.id,
@@ -293,7 +293,7 @@ function DebtForm({ householdId, owners, tags, debt, onClose }: DebtFormProps) {
       const lotTotal = lots.reduce((s, l) => s + l.principalCents, 0);
       if (lotTotal > balanceCents) {
         return setError(
-          `Lot principals (${formatCents(lotTotal)}) exceed the card balance (${formatCents(balanceCents)})`,
+          `Lot principals (${formatCents(lotTotal)}) exceed the card balance (${formatCents(balanceCents)}).`,
         );
       }
     }
