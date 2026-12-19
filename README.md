@@ -79,6 +79,8 @@ npm --prefix functions ci
 npm --prefix functions run build
 ```
 
+On Node 24 the functions install warns that it expects Node 22, the version Cloud Functions runs. The install and the build still finish.
+
 ## Good to know
 
 - The payoff date covers cards only. Loan payments count in cash flow, and the card forecast charges no interest, so check the real promo terms on each statement.
