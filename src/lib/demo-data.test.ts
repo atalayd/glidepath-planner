@@ -27,6 +27,19 @@ it.each([new Date(2027, 0, 1), new Date(2028, 2, 31)])(
 );
 
 it.each([new Date(2027, 0, 1), new Date(2028, 2, 31)])(
+  "has a sample planned event that moves the payoff date, so the Plan page shows an effect (%s)",
+  (now) => {
+    const { household, debts, incomes, expenses, planned } = createDemoData(now);
+    const plan = toPlan(currentYearMonth(now), household, debts, incomes, expenses, planned);
+    const withEvents = simulate(plan).debtFreeMonth;
+    const withoutEvents = simulate({ ...plan, events: [] }).debtFreeMonth;
+    expect(withEvents).not.toBeNull();
+    expect(withoutEvents).not.toBeNull();
+    expect((withEvents ?? "") < (withoutEvents ?? "")).toBe(true);
+  },
+);
+
+it.each([new Date(2027, 0, 1), new Date(2028, 2, 31)])(
   "opens with last month's check-in, valid for the import schema (%s)",
   (now) => {
     const { checkins } = createDemoData(now);

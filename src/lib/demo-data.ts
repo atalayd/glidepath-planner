@@ -88,7 +88,7 @@ export function createDemoData(now = new Date()) {
   const planned: PlannedEvent[] = [
     {
       id: "extra", kind: "extra-payment", label: "Extra payment from savings",
-      startMonth: ymAdd(month, 2), amountCents: 45_000, enabled: true,
+      startMonth: ymAdd(month, 2), amountCents: 100_000, enabled: true,
       targetDebtId: null, promoMonths: null, paymentCents: null, termMonths: null,
       aprBps: null, tagIds: ["payoff"], createdAt,
     },
