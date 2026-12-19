@@ -31,7 +31,7 @@ export function ExpensesPanel({
   storagePrefix: string;
   className?: string;
 }): ReactElement {
-  const { household, debts, expenses } = useAppData();
+  const { household, expenses } = useAppData();
   const [entry, setEntry] = useState<Entry>({ type: "expense", item: null });
   const [open, setOpen] = useState(false);
   const [drag, setDrag] = useState<{ category: string; id: string } | null>(null);
@@ -42,17 +42,6 @@ export function ExpensesPanel({
     [expenses],
   );
 
-  const paidFromOptions = useMemo(
-    () =>
-      [
-        ...new Set([
-          "card",
-          ...expenses.flatMap((e) => (e.paidFrom ? [e.paidFrom] : [])),
-          ...debts.flatMap((d) => (d.paidFrom ? [d.paidFrom] : [])),
-        ]),
-      ].sort(),
-    [expenses, debts],
-  );
 
   const grouped = useMemo(() => {
     const groups = new Map<string, Expense[]>();
@@ -183,7 +172,6 @@ export function ExpensesPanel({
       <EntrySheet
         householdId={household.id}
         categories={categories}
-        paidFromOptions={paidFromOptions}
         entry={entry}
         open={open}
         onClose={() => setOpen(false)}

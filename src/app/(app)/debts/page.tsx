@@ -127,11 +127,6 @@ export default function DebtsPage() {
   const [open, setOpen] = useState(false);
 
   const owners = useMemo(() => [...new Set(debts.map((d) => d.owner))].sort(), [debts]);
-  const paidFromOptions = useMemo(
-    () =>
-      [...new Set(debts.flatMap((d) => (d.paidFrom ? [d.paidFrom] : [])))].sort(),
-    [debts],
-  );
   const cards = useMemo(() => debts.filter((d) => d.kind === "card" && d.active), [debts]);
   const activeCards = useMemo(() => cards.filter((c) => c.balanceCents > 0), [cards]);
   const paidOff = cards.filter((c) => c.balanceCents === 0);
@@ -273,7 +268,6 @@ export default function DebtsPage() {
       <DebtSheet
         householdId={household.id}
         owners={owners}
-        paidFromOptions={paidFromOptions}
         tags={tags}
         debt={editing}
         open={open}

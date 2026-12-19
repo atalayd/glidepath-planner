@@ -35,7 +35,6 @@ export type Entry =
 type EntryFormProps = {
   householdId: string;
   categories: string[];
-  paidFromOptions: string[];
   entry: Entry;
   onClose: () => void;
 };
@@ -50,7 +49,10 @@ export function EntrySheet({ open, ...props }: EntryFormProps & { open: boolean 
   );
 }
 
-function EntryForm({ householdId, categories, paidFromOptions, entry, onClose }: EntryFormProps) {
+/** Select value for an expense charged to a credit card; stored as paidFrom "card". */
+const ON_CARD = "__card";
+
+function EntryForm({ householdId, categories, entry, onClose }: EntryFormProps) {
   const { accounts } = useAppData();
   const cashAccounts = accounts.filter(
     (a) => a.active && (a.type === "checking" || a.type === "savings"),
@@ -61,10 +63,12 @@ function EntryForm({ householdId, categories, paidFromOptions, entry, onClose }:
   const [name, setName] = useState(item?.name ?? "");
   const [amount, setAmount] = useState(item ? (item.amountCents / 100).toFixed(2) : "");
   const [category, setCategory] = useState(isExpense ? entry.item?.category ?? "other" : "other");
-  const [paidFrom, setPaidFrom] = useState(isExpense ? entry.item?.paidFrom ?? "" : "");
+  const savedPaidFrom = isExpense ? (entry.item?.paidFrom ?? null) : null;
   const [dueDay, setDueDay] = useState(item?.dueDay?.toString() ?? "");
   const [accountId, setAccountId] = useState(
-    (isExpense ? entry.item?.payFromAccountId : entry.item?.depositAccountId) ?? "",
+    savedPaidFrom === "card"
+      ? ON_CARD
+      : ((isExpense ? entry.item?.payFromAccountId : entry.item?.depositAccountId) ?? ""),
   );
   const [nextDate, setNextDate] = useState(nextDue?.date ?? "");
   const [nextAmount, setNextAmount] = useState(nextDue ? (nextDue.amountCents / 100).toFixed(2) : "");
@@ -101,9 +105,15 @@ function EntryForm({ householdId, categories, paidFromOptions, entry, onClose }:
           name: name.trim(),
           amountCents,
           category: category.trim().toLowerCase() || "other",
-          paidFrom: paidFrom.trim() ? paidFrom.trim() : null,
+          // A label imported from a sheet ("joint") is kept unless the expense moves on or off a card.
+          paidFrom:
+            accountId === ON_CARD
+              ? "card"
+              : savedPaidFrom === "card"
+                ? null
+                : savedPaidFrom,
           dueDay: due,
-          payFromAccountId: accountId || null,
+          payFromAccountId: accountId === ON_CARD ? null : accountId || null,
         }
       : {
           name: name.trim(),
@@ -184,25 +194,6 @@ function EntryForm({ householdId, categories, paidFromOptions, entry, onClose }:
                   ))}
                 </datalist>
               </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="entry-paidfrom">Paid from</Label>
-                <Input
-                  id="entry-paidfrom"
-                  value={paidFrom}
-                  onChange={(e) => setPaidFrom(e.target.value)}
-                  placeholder="my · joint · any account name"
-                  list="entry-paidfrom-options"
-                />
-                <datalist id="entry-paidfrom-options">
-                  {paidFromOptions.map((o) => (
-                    <option key={o} value={o} />
-                  ))}
-                </datalist>
-                <p className="text-xs text-muted-foreground">
-                  Type &quot;card&quot; for expenses charged to a credit card. They&apos;re
-                  left out of cash flow so nothing is counted twice.
-                </p>
-              </div>
             </>
           )}
           <div className="grid gap-1.5">
@@ -216,9 +207,7 @@ function EntryForm({ householdId, categories, paidFromOptions, entry, onClose }:
             />
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="entry-account">
-              {isExpense ? "Account it's paid from" : "Deposited to"}
-            </Label>
+            <Label htmlFor="entry-account">{isExpense ? "Paid from" : "Deposited to"}</Label>
             <select
               id="entry-account"
               value={accountId}
@@ -231,7 +220,14 @@ function EntryForm({ householdId, categories, paidFromOptions, entry, onClose }:
                   {a.name}
                 </option>
               ))}
+              {isExpense && <option value={ON_CARD}>A credit card</option>}
             </select>
+            {isExpense && (
+              <p className="text-xs text-muted-foreground">
+                Expenses charged to a credit card are left out of cash flow, because the card
+                payment already covers them.
+              </p>
+            )}
           </div>
           {!isExpense && (
             <div className="grid gap-1.5">

@@ -108,7 +108,6 @@ export default function CashFlowPage() {
       <EntrySheet
         householdId={household.id}
         categories={[]}
-        paidFromOptions={[]}
         entry={entry}
         open={open}
         onClose={() => setOpen(false)}

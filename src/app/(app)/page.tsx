@@ -58,10 +58,6 @@ export default function DashboardPage() {
     [debts],
   );
   const allOwners = useMemo(() => [...new Set(debts.map((d) => d.owner))].sort(), [debts]);
-  const paidFromOptions = useMemo(
-    () => [...new Set(debts.flatMap((d) => (d.paidFrom ? [d.paidFrom] : [])))].sort(),
-    [debts],
-  );
 
   const editCard = (cardId: string) => {
     const debt = debts.find((d) => d.id === cardId);
@@ -191,7 +187,6 @@ export default function DashboardPage() {
       <DebtSheet
         householdId={household.id}
         owners={allOwners}
-        paidFromOptions={paidFromOptions}
         tags={tags}
         debt={editing}
         open={sheetOpen}

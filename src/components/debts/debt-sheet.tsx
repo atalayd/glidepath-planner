@@ -160,7 +160,6 @@ function toDraft(debt: Debt): Draft {
 type DebtFormProps = {
   householdId: string;
   owners: string[];
-  paidFromOptions: string[];
   tags: Tag[];
   /** null = create */
   debt: Debt | null;
@@ -177,13 +176,16 @@ export function DebtSheet({ open, ...props }: DebtFormProps & { open: boolean })
   );
 }
 
-function DebtForm({ householdId, owners, paidFromOptions, tags, debt, onClose }: DebtFormProps) {
+function DebtForm({ householdId, owners, tags, debt, onClose }: DebtFormProps) {
   const { accounts } = useAppData();
   const payFromAccounts = accounts.filter(
     (a) => a.active && (a.type === "checking" || a.type === "savings"),
   );
-  const [draft, setDraft] = useState<Draft>(() => debt ? toDraft(debt) : EMPTY);
+  const [draft, setDraft] = useState<Draft>(() =>
+    debt ? toDraft(debt) : { ...EMPTY, owner: owners[0] ?? "" },
+  );
   const [error, setError] = useState<string | null>(null);
+  const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -220,8 +222,16 @@ function DebtForm({ householdId, owners, paidFromOptions, tags, debt, onClose }:
     const balanceCents = parseDollarsToCents(draft.balance || "0");
     const paymentCents = parseDollarsToCents(draft.payment || "0");
     const limitCents = draft.limit ? parseDollarsToCents(draft.limit) : 0;
-    if (!draft.name.trim()) return setError("Name is required");
-    if (!draft.owner.trim()) return setError("Owner is required");
+    setChecked(true);
+    const missing = [
+      !draft.name.trim() && { id: "debt-name", label: "a name" },
+      !draft.owner.trim() && { id: "debt-owner", label: "an owner" },
+    ].filter((m) => m !== false);
+    const firstMissing = missing[0];
+    if (firstMissing) {
+      document.getElementById(firstMissing.id)?.focus();
+      return setError(`Add ${missing.map((m) => m.label).join(" and ")}.`);
+    }
     if (balanceCents === null) return setError("Balance must be an amount like 1234.56");
     if (paymentCents === null) return setError("Payment must be an amount like 125.00");
     if (limitCents === null) return setError("Limit must be an amount like 10000");
@@ -373,6 +383,7 @@ function DebtForm({ householdId, owners, paidFromOptions, tags, debt, onClose }:
             <Label htmlFor="debt-name">Name</Label>
             <Input
               id="debt-name"
+              aria-invalid={checked && !draft.name.trim()}
               value={draft.name}
               onChange={(e) => set("name", e.target.value)}
               placeholder="Store card"
@@ -383,6 +394,7 @@ function DebtForm({ householdId, owners, paidFromOptions, tags, debt, onClose }:
             <Label htmlFor="debt-owner">Owner</Label>
             <Input
               id="debt-owner"
+              aria-invalid={checked && !draft.owner.trim()}
               value={draft.owner}
               onChange={(e) => set("owner", e.target.value)}
               placeholder="Your name"
@@ -420,7 +432,7 @@ function DebtForm({ householdId, owners, paidFromOptions, tags, debt, onClose }:
 
           {draft.kind === "loan" && (
             <>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div className="grid gap-1.5">
                   <Label htmlFor="debt-loan-start">First payment</Label>
                   <Input
@@ -469,7 +481,7 @@ function DebtForm({ householdId, owners, paidFromOptions, tags, debt, onClose }:
                   placeholder="10000"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div className="grid gap-1.5">
                   <Label htmlFor="debt-promo-start">0% started</Label>
                   <Input
@@ -516,7 +528,7 @@ function DebtForm({ householdId, owners, paidFromOptions, tags, debt, onClose }:
                         <X className="size-4" />
                       </button>
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid gap-2 sm:grid-cols-2">
                       <div className="grid gap-1">
                         <span className="text-[11px] text-muted-foreground">Amount $</span>
                         <Input
@@ -581,37 +593,21 @@ function DebtForm({ householdId, owners, paidFromOptions, tags, debt, onClose }:
               />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="debt-paidfrom">Paid from</Label>
-              <Input
-                id="debt-paidfrom"
-                value={draft.paidFrom}
-                onChange={(e) => set("paidFrom", e.target.value)}
-                placeholder="my · joint · any account name"
-                list="debt-paidfrom-options"
-              />
-              <datalist id="debt-paidfrom-options">
-                {paidFromOptions.map((o) => (
-                  <option key={o} value={o} />
+              <Label htmlFor="debt-payfrom-account">Paid from</Label>
+              <select
+                id="debt-payfrom-account"
+                value={draft.payFromAccountId}
+                onChange={(e) => set("payFromAccountId", e.target.value)}
+                className={SELECT_CLASS}
+              >
+                <option value="">Not set</option>
+                {payFromAccounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
                 ))}
-              </datalist>
+              </select>
             </div>
-          </div>
-
-          <div className="grid gap-1.5">
-            <Label htmlFor="debt-payfrom-account">Account it&apos;s paid from</Label>
-            <select
-              id="debt-payfrom-account"
-              value={draft.payFromAccountId}
-              onChange={(e) => set("payFromAccountId", e.target.value)}
-              className={SELECT_CLASS}
-            >
-              <option value="">Not set</option>
-              {payFromAccounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
           </div>
 
           <div className="grid gap-1.5">
@@ -665,10 +661,14 @@ function DebtForm({ householdId, owners, paidFromOptions, tags, debt, onClose }:
             />
           </div>
 
-          {error && <p className="text-sm text-destructive">{error}</p>}
         </div>
 
         <SheetFooter>
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
           {debt && (
             <Button
               variant="destructive"
