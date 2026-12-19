@@ -122,7 +122,8 @@ export function TimelinePanel({
       <Reveal key={view.id}>
         {view.id === "gantt" && (
           <div className="overflow-x-auto">
-            <div className="sm:min-w-[720px]">
+            {/* Narrower than this, short bars can't hold their balance label, so the panel scrolls. */}
+            <div className="sm:min-w-[580px]">
               <PayoffTimeline
                 plan={plan}
                 result={result}
