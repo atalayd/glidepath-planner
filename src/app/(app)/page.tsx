@@ -26,7 +26,7 @@ const CASH_VIEWS = [
     label: "Glidepath",
     icon: ChartArea,
     title: "The glidepath",
-    subtitle: "card balances by owner, sweeping down to zero",
+    subtitle: "card balances by owner, month by month until they reach zero",
   },
   {
     id: "freed",
@@ -142,7 +142,7 @@ export default function DashboardPage() {
           <div className="pt-2">
             <h2 className="text-lg font-semibold tracking-tight">Payoff plan</h2>
             <p className="text-sm text-muted-foreground">
-              the long view: 0% deadlines, payoff order and the cash each payoff frees
+              how the cards get paid off from here, and when each 0% window closes
             </p>
           </div>
 

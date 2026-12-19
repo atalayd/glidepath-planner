@@ -353,7 +353,7 @@ function DebtForm({ householdId, owners, tags, debt, onClose }: DebtFormProps) {
           <SheetTitle>{debt ? `Edit ${debt.name}` : "Add debt"}</SheetTitle>
           <SheetDescription>
             {draft.kind === "card"
-              ? "A credit card in the payoff waterfall."
+              ? "A credit card for the plan to pay off."
               : "A fixed liability such as a mortgage or car loan. It counts as a monthly expense."}
           </SheetDescription>
         </SheetHeader>
