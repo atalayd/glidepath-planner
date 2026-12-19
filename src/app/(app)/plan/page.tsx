@@ -10,7 +10,7 @@ import { AnimatedMonth } from "@/components/ui/animated-number";
 import { TagChip } from "@/components/tags/tag-chip";
 import { Button } from "@/components/ui/button";
 import { useForecast } from "@/hooks/useForecast";
-import { simulate } from "@/engine";
+import { simulate, type ForecastResult } from "@/engine";
 import { updateItem } from "@/lib/db";
 import { monthsBetween } from "@/lib/format";
 import { formatCents } from "@/lib/money";
@@ -52,12 +52,14 @@ export default function PlanPage() {
       .sort((a, b) => b.cents - a.cents);
   }, [planned, debts, tags]);
 
+  // The engine calls a plan with no card balance paid off in its first month; show no date for that.
+  const hasCardDebt = (r: ForecastResult): boolean => r.months.some((m) => m.paymentsCents > 0);
+  const withPlanMonth = hasCardDebt(result) ? result.debtFreeMonth : null;
+  const withoutMonth = hasCardDebt(withoutEvents) ? withoutEvents.debtFreeMonth : null;
   const planMisses = missCount(result);
   const baseMisses = missCount(withoutEvents);
   const deltaMonths =
-    result.debtFreeMonth && withoutEvents.debtFreeMonth
-      ? monthsBetween(withoutEvents.debtFreeMonth, result.debtFreeMonth)
-      : 0;
+    withPlanMonth && withoutMonth ? monthsBetween(withoutMonth, withPlanMonth) : 0;
 
   const edit = (event: PlannedEvent | null) => {
     setEditing(event);
@@ -81,17 +83,19 @@ export default function PlanPage() {
       <div className="grid gap-3 sm:grid-cols-3">
         <StatTile
           label="Card payoff with plan"
-          value={result.debtFreeMonth ? <AnimatedMonth month={result.debtFreeMonth} /> : "—"}
+          value={withPlanMonth ? <AnimatedMonth month={withPlanMonth} /> : "—"}
           hint={
-            deltaMonths !== 0
-              ? `${Math.abs(deltaMonths)} mo ${deltaMonths > 0 ? "later" : "sooner"} than without`
-              : "same as without planned events"
+            !hasCardDebt(result)
+              ? "no card balances to pay off"
+              : deltaMonths !== 0
+                ? `${Math.abs(deltaMonths)} mo ${deltaMonths > 0 ? "later" : "sooner"} than without`
+                : "same as without planned events"
           }
           hero
         />
         <StatTile
           label="Without planned events"
-          value={withoutEvents.debtFreeMonth ? <AnimatedMonth month={withoutEvents.debtFreeMonth} /> : "—"}
+          value={withoutMonth ? <AnimatedMonth month={withoutMonth} /> : "—"}
         />
         <StatTile
           label="0% windows missed"
