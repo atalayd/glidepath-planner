@@ -51,9 +51,9 @@ type RawStep = Pick<Step, "name" | "kind" | "amountCents" | "note" | "color">;
 
 /** "$4k" ticks, so a phone-width axis doesn't run its labels together. */
 function compactDollars(v: number): string {
-  if (Math.abs(v) < 1000) return formatCentsWhole(v * 100);
+  if (Math.abs(v) < 1000) return formatCentsWhole(v * 100).replace("-", "−");
   const k = (Math.abs(v) / 1000).toLocaleString("en-US", { maximumFractionDigits: 1 });
-  return `${v < 0 ? "-" : ""}$${k}k`;
+  return `${v < 0 ? "−" : ""}$${k}k`;
 }
 
 function capitalize(s: string): string {
