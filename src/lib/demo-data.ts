@@ -75,14 +75,14 @@ export function createDemoData(now = new Date()) {
   }));
   const expenses: Expense[] = [
     {
-      id: "rent", name: "Rent", category: "Housing", amountCents: 178_000, dueDay: 24,
+      id: "rent", name: "Rent", category: "housing", amountCents: 178_000, dueDay: 24,
       payFromAccountId: "bills", paidFrom: "Rent checking", createdAt,
     },
-    { ...billing, id: "food", name: "Groceries", category: "Food", amountCents: 56_000, dueDay: 5 },
-    { ...billing, id: "power", name: "Electricity", category: "Utilities", amountCents: 11_400, dueDay: 10 },
-    { ...billing, id: "phone", name: "Phone", category: "Utilities", amountCents: 6_200, dueDay: 18 },
-    { ...billing, id: "insurance", name: "Car insurance", category: "Transport", amountCents: 18_500, dueDay: 22 },
-    { ...billing, id: "internet", name: "Internet", category: "Utilities", amountCents: 6_500, dueDay: 27 },
+    { ...billing, id: "food", name: "Groceries", category: "food", amountCents: 56_000, dueDay: 5 },
+    { ...billing, id: "power", name: "Electricity", category: "utilities", amountCents: 11_400, dueDay: 10 },
+    { ...billing, id: "phone", name: "Phone", category: "utilities", amountCents: 6_200, dueDay: 18 },
+    { ...billing, id: "insurance", name: "Car insurance", category: "insurance", amountCents: 18_500, dueDay: 22 },
+    { ...billing, id: "internet", name: "Internet", category: "utilities", amountCents: 6_500, dueDay: 27 },
   ];
   const tags: Tag[] = [{ id: "payoff", name: "Payoff", colorSlot: 2, createdAt }];
   const planned: PlannedEvent[] = [

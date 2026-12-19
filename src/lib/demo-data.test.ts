@@ -1,7 +1,9 @@
+import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { buildSchedule, isValidIsoDate, simulate, ymAdd } from "@/engine";
 import { sumCents } from "@/lib/checkin";
 import { createDemoData } from "@/lib/demo-data";
+import { parseWorkbook } from "@/lib/parse-workbook";
 import { checkinSchema } from "@/lib/schemas";
 import { buildPromoDeadlines } from "@/lib/promo-deadlines";
 import { currentYearMonth, toPlan } from "@/lib/toPlan";
@@ -54,3 +56,14 @@ it.each([new Date(2027, 0, 1), new Date(2028, 2, 31)])(
     expect(spent?.valueCents).toBe(sumCents(checkin.transactions));
   },
 );
+
+it("shares category names with the sample workbook, so importing it adds to the demo's groups", () => {
+  const { expenses } = createDemoData(new Date(2027, 0, 1));
+  const file = readFileSync(new URL("../../public/sample-budget.xlsx", import.meta.url));
+  const buffer = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength);
+  const imported = parseWorkbook(buffer, "2027-01").expenses;
+  const groups = new Set([...expenses, ...imported].map((e) => e.category));
+  expect(groups.size).toBe(new Set([...groups].map((c) => c.toLowerCase())).size);
+  const joined = imported.filter((e) => expenses.some((d) => d.category === e.category));
+  expect(joined.map((e) => e.name)).toEqual(expect.arrayContaining(["Mortgage", "Electric", "Car insurance"]));
+});
