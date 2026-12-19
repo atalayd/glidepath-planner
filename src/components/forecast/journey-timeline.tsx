@@ -47,7 +47,7 @@ function entryFor(m: Milestone): Entry {
         icon: <CircleCheck className="size-4 text-primary" />,
         dot: "bg-primary",
         title: `${m.cardName} paid off`,
-        sub: "its payment joins the cascade",
+        sub: "its payment moves to the next card",
         chip:
           m.freesCents > 0 ? { text: `+${formatCents(m.freesCents)}/mo`, tone: "primary" } : null,
       };

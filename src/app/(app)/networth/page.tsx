@@ -121,9 +121,16 @@ export default function NetWorthPage(): ReactElement {
         <StatTile
           label="Liabilities"
           value={<AnimatedNumber value={liabilities} format={formatCentsWhole} />}
-          hint={`${liabilityAccounts.length} account${
-            liabilityAccounts.length === 1 ? "" : "s"
-          } + ${planDebts.length} debt${planDebts.length === 1 ? "" : "s"} from your plan`}
+          hint={
+            [
+              planDebts.length > 0 &&
+                `${planDebts.length} debt${planDebts.length === 1 ? "" : "s"} from your plan`,
+              liabilityAccounts.length > 0 &&
+                `${liabilityAccounts.length} account${liabilityAccounts.length === 1 ? "" : "s"}`,
+            ]
+              .filter(Boolean)
+              .join(" and ") || "nothing owed"
+          }
         />
       </div>
 

@@ -130,7 +130,7 @@ export function PayoffMilestones({
                   +{formatCents(step.freedCents)}/mo freed
                 </span>
                 <span className="tnum rounded-full border px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                  cascade {formatCents(step.cumulativeCents)}/mo
+                  {formatCents(step.cumulativeCents)}/mo freed in total
                 </span>
               </div>
               {step.missResidualCents !== null && (

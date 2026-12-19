@@ -18,11 +18,11 @@ const TIMELINE_VIEWS = [
     id: "gantt",
     label: "Gantt",
     icon: ChartNoAxesGantt,
-    subtitle: "freed payments cascade to the next 0% deadline",
+    subtitle: "when a card is paid off, its payment moves to the next card",
   },
   {
     id: "cascade",
-    label: "Cascade",
+    label: "Payment flow",
     icon: ChartArea,
     subtitle: "each band is one card's monthly payment as it passes to the next card",
   },

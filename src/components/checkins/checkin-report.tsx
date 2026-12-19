@@ -202,7 +202,7 @@ export function CheckinReport({ checkin }: { checkin: Checkin }): ReactElement {
           <QuestionLists open={checkin.openQuestions} answered={checkin.answered} />
         </Panel>
 
-        <Panel id="method" title="How I counted">
+        <Panel id="method" title="About these numbers">
           <p className="text-sm text-muted-foreground">
             <RichText text={checkin.notes.method} />
           </p>

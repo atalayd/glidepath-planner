@@ -206,9 +206,9 @@ export function JourneyView({
         </Reveal>
         <Reveal delay={0.18} className="h-full">
           <Kpi
-            label="Redirected payments"
+            label="Freed-up payments"
             value={<AnimatedNumber value={cascadeCents} format={(v) => `${formatCents(v)}/mo`} />}
-            hint="reused in the final month"
+            hint="from paid-off cards by the final month"
           />
         </Reveal>
       </div>
