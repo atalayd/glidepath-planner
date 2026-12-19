@@ -68,7 +68,7 @@ export function AccountSheet({ open, ...props }: AccountFormProps & { open: bool
 function AccountForm({ householdId, owners, account, onClose }: AccountFormProps): ReactElement {
   const [name, setName] = useState(account?.name ?? "");
   const [type, setType] = useState<AccountType>(account?.type ?? "checking");
-  const [owner, setOwner] = useState(account?.owner ?? "");
+  const [owner, setOwner] = useState(account?.owner ?? owners[0] ?? "");
   const [balance, setBalance] = useState(account ? (account.balanceCents / 100).toFixed(2) : "");
   const [balanceAsOf, setBalanceAsOf] = useState(() => account?.balanceAsOf ?? currentIsoDate());
   const [asOfTouched, setAsOfTouched] = useState(false);
@@ -82,8 +82,8 @@ function AccountForm({ householdId, owners, account, onClose }: AccountFormProps
   const submit = async (): Promise<void> => {
     const balanceCents = parseSignedDollarsToCents(balance || "0");
     const today = currentIsoDate();
-    if (!name.trim()) return setError("Name is required");
-    if (!owner.trim()) return setError("Owner is required");
+    const missing = [!name.trim() && "a name", !owner.trim() && "an owner"].filter(Boolean);
+    if (missing.length) return setError(`Add ${missing.join(" and ")}.`);
     if (balanceCents === null) return setError("Balance must look like 1234.56 or -123.45");
     const balanceChanged = account !== null && balanceCents !== account.balanceCents;
     const asOf =

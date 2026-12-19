@@ -91,7 +91,7 @@ function EventForm({ householdId, tags, debts, event, onClose }: EventFormProps)
       : null;
 
   const submit = async () => {
-    if (!label.trim()) return setError("Give it a name");
+    if (!label.trim()) return setError("Add a name.");
     if (parsedAmount === null) return setError("Amount must look like 1234.56");
     if (!/^\d{4}-\d{2}$/.test(month)) return setError("Pick a month");
     if (kind === "purchase" && !targetDebtId) return setError("Pick the card it lands on");
