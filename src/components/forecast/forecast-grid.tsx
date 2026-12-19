@@ -58,6 +58,10 @@ export function ForecastGrid({
   const planned = new Map(cards.map((c) => [c.id, c.plannedPaymentCents]));
   const promoEnd = new Map(cards.map((c) => [c.id, c.promoEndMonth]));
   const cumulativePaid = result.months.reduce((sum, month) => sum + month.paymentsCents, 0);
+  const paidByCard = new Map<string, number>();
+  for (const month of result.months) {
+    for (const c of month.cards) paidByCard.set(c.cardId, (paidByCard.get(c.cardId) ?? 0) + c.paymentCents);
+  }
 
   useEffect(() => {
     if (!expanded) return;
@@ -197,10 +201,15 @@ export function ForecastGrid({
           </tbody>
           <tfoot>
             <tr>
-              <td className="sticky left-0 bg-card px-4 py-2.5 text-left font-medium">Total paid</td>
-              <td colSpan={cards.length} className="tnum bg-card px-3 py-2.5 text-right font-medium">
-                {formatCents(cumulativePaid)}
+              <td className="sticky left-0 bg-card px-4 py-2.5 text-left">
+                <span className="block font-medium">Total paid</span>
+                <span className="tnum block font-semibold">{formatCents(cumulativePaid)}</span>
               </td>
+              {cards.map((c) => (
+                <td key={c.id} className="tnum bg-card px-3 py-2.5 text-right align-bottom font-medium">
+                  {formatCents(paidByCard.get(c.id) ?? 0)}
+                </td>
+              ))}
               <td colSpan={2} className="bg-card" />
             </tr>
           </tfoot>
