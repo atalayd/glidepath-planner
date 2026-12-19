@@ -234,7 +234,7 @@ function DebtForm({ householdId, owners, tags, debt, onClose }: DebtFormProps) {
     }
     if (balanceCents === null) return setError("Balance must be a number like 1234.56.");
     if (paymentCents === null) return setError("Payment must be a number like 125.00.");
-    if (limitCents === null) return setError("Limit must be a number like 10000.");
+    if (limitCents === null) return setError("Credit limit must be a number like 10000.");
     const dueDay = draft.dueDay ? Number(draft.dueDay) : null;
     if (dueDay !== null && (!Number.isInteger(dueDay) || dueDay < 1 || dueDay > 31)) {
       return setError("Due day must be between 1 and 31.");
@@ -581,7 +581,7 @@ function DebtForm({ householdId, owners, tags, debt, onClose }: DebtFormProps) {
             </>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor="debt-due">Due day</Label>
               <Input

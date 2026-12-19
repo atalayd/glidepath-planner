@@ -97,7 +97,7 @@ function EventForm({ householdId, tags, debts, event, onClose }: EventFormProps)
     if (kind === "purchase" && !targetDebtId) return setError("Pick the card it lands on.");
     const promo = promoMonths ? Number(promoMonths) : null;
     if (promo !== null && (!Number.isInteger(promo) || promo < 1)) {
-      return setError("Promo months must be a whole number.");
+      return setError("0% months must be a whole number.");
     }
     if (kind === "new-loan") {
       if (parsedTerm === null || !Number.isInteger(parsedTerm) || parsedTerm < 1) {
@@ -189,7 +189,7 @@ function EventForm({ householdId, tags, debts, event, onClose }: EventFormProps)
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor="ev-amount">
                 {isChange ? "Monthly change $" : "Amount $"}
@@ -256,7 +256,7 @@ function EventForm({ householdId, tags, debts, event, onClose }: EventFormProps)
           )}
 
           {(kind === "purchase" || kind === "new-card") && (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label htmlFor="ev-promo">0% months</Label>
                 <Input

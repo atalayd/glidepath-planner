@@ -84,7 +84,7 @@ export default function CashFlowPage() {
                     onClick={() => openEntry({ type: "income", item: income })}
                     className="flex w-full items-center gap-3 rounded-xl border px-4 py-2.5 text-left transition-colors hover:bg-secondary/40"
                   >
-                    <span className="min-w-0 flex-1 truncate text-sm">{income.name}</span>
+                    <span className="min-w-0 flex-1 text-sm sm:truncate">{income.name}</span>
                     <span className="tnum text-sm font-semibold">
                       {formatCents(income.amountCents)}/mo
                     </span>
