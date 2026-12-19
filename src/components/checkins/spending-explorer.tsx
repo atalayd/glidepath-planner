@@ -10,6 +10,7 @@ import { MUTED_SERIES, slotVar } from "@/lib/colors";
 import { formatCents, formatCentsWhole } from "@/lib/money";
 import type { CheckinTxn } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
+import { useDrawIn } from "@/components/charts/use-draw-in";
 
 const VIEWS = [
   { id: "category", label: "Category", keyOf: (t: CheckinTxn) => t.category, head: 5 },
@@ -47,6 +48,7 @@ function toSlices(totals: Total[], head: number): Slice[] {
  * filter the purchase list, search by name. Tap again to clear.
  */
 export function SpendingExplorer({ txns }: { txns: readonly CheckinTxn[] }): ReactElement {
+  const drawIn = useDrawIn();
   const [viewId, setViewId] = useState<ViewId>("category");
   const [selected, setSelected] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -76,6 +78,9 @@ export function SpendingExplorer({ txns }: { txns: readonly CheckinTxn[] }): Rea
       );
   }, [txns, slices, selected, query, sort, view]);
   const filteredTotal = filtered.reduce((s, t) => s + t.amountCents, 0);
+  // Count like quickFacts does, so this line and the chips above agree.
+  const filteredPurchases = filtered.filter((t) => t.amountCents > 0).length;
+  const filteredRefunds = filtered.filter((t) => t.amountCents < 0).length;
 
   const toggle = (key: string): void => setSelected((cur) => (cur === key ? null : key));
   const pickView = (id: ViewId): void => {
@@ -87,16 +92,19 @@ export function SpendingExplorer({ txns }: { txns: readonly CheckinTxn[] }): Rea
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2 text-xs">
         <span className="rounded-full bg-secondary px-2.5 py-1">
-          <span className="tnum font-semibold">{facts.count}</span> purchases
+          <span className="tnum font-semibold">{facts.count}</span>{" "}
+          {facts.count === 1 ? "purchase" : "purchases"}
         </span>
         <span className="rounded-full bg-secondary px-2.5 py-1">
           avg <span className="tnum font-semibold">{formatCents(Math.round(facts.totalCents / Math.max(facts.count, 1)))}</span>
         </span>
-        <span className="rounded-full bg-secondary px-2.5 py-1">
-          <span className="tnum font-semibold">{facts.smallCount}</span> under{" "}
-          {formatCentsWhole(SMALL_UNDER_CENTS)} add up to{" "}
-          <span className="tnum font-semibold">{formatCentsWhole(facts.smallCents)}</span>
-        </span>
+        {facts.smallCount > 0 && (
+          <span className="rounded-full bg-secondary px-2.5 py-1">
+            <span className="tnum font-semibold">{facts.smallCount}</span> under{" "}
+            {formatCentsWhole(SMALL_UNDER_CENTS)} add up to{" "}
+            <span className="tnum font-semibold">{formatCentsWhole(facts.smallCents)}</span>
+          </span>
+        )}
       </div>
 
       <div role="group" aria-label="Break down by" className="flex rounded-lg border p-0.5 text-sm">
@@ -130,7 +138,7 @@ export function SpendingExplorer({ txns }: { txns: readonly CheckinTxn[] }): Rea
                   paddingAngle={2}
                   stroke="var(--card)"
                   strokeWidth={2}
-                  isAnimationActive={false}
+                  {...drawIn}
                   onClick={(_, index) => {
                     const slice = slices[index];
                     if (slice) toggle(slice.key);
@@ -237,7 +245,16 @@ export function SpendingExplorer({ txns }: { txns: readonly CheckinTxn[] }): Rea
         </div>
         <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
           <span>
-            <span className="tnum font-medium text-foreground">{filtered.length}</span> purchases ·{" "}
+            <span className="tnum font-medium text-foreground">{filteredPurchases}</span>{" "}
+            {filteredPurchases === 1 ? "purchase" : "purchases"}
+            {filteredRefunds > 0 && (
+              <>
+                {", "}
+                <span className="tnum font-medium text-foreground">{filteredRefunds}</span>{" "}
+                {filteredRefunds === 1 ? "refund" : "refunds"}
+              </>
+            )}
+            {" · "}
             <span className="tnum font-medium text-foreground">{formatCents(filteredTotal)}</span>
           </span>
           {selected !== null && (

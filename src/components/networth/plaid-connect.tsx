@@ -1,6 +1,5 @@
 "use client";
 
-import { httpsCallable } from "firebase/functions";
 import { Landmark, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -9,20 +8,26 @@ import {
   type PlaidLinkOnSuccessMetadata,
 } from "react-plaid-link";
 import { Button } from "@/components/ui/button";
-import { functions } from "@/lib/firebase";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { callable } from "@/lib/firebase";
 
-const createLinkToken = httpsCallable<{ householdId: string }, { linkToken: string }>(
-  functions,
+const createLinkToken = callable<{ householdId: string }, { linkToken: string }>(
   "createLinkToken",
 );
-const exchangePublicToken = httpsCallable<
+const exchangePublicToken = callable<
   { householdId: string; publicToken: string; metadata: { institution: { name: string | null } | null } },
   { itemId: string; accounts: number }
->(functions, "exchangePublicToken");
-const syncItem = httpsCallable<
+>("exchangePublicToken");
+const syncItem = callable<
   { householdId: string },
   { items: number; accounts: number; debtsUpdated: number }
->(functions, "syncItem");
+>("syncItem");
 
 /**
  * Plaid Link entry point: fetches a link token from the backend, opens Link,
@@ -48,7 +53,7 @@ export function PlaidConnect({
         publicToken,
         metadata: { institution: metadata.institution ? { name: metadata.institution.name } : null },
       })
-        .then((res) => setStatus(`Connected — ${res.data.accounts} accounts synced.`))
+        .then((res) => setStatus(`Connected. ${res.data.accounts} accounts synced.`))
         .catch((e: unknown) =>
           setStatus(e instanceof Error ? e.message : "Connection failed"),
         )
@@ -112,5 +117,32 @@ export function PlaidConnect({
         {busy === "link" ? "Opening…" : "Connect bank"}
       </Button>
     </div>
+  );
+}
+
+/** The demo has no Plaid keys. Explain what bank sync does instead of hiding it. */
+export function DemoBankSync() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="outline" onClick={() => setOpen(true)}>
+        <Landmark data-icon="inline-start" />
+        Connect bank
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogTitle>Bank sync is off in the demo</DialogTitle>
+          <DialogDescription>
+            With your own setup, Glidepath connects to your bank through Plaid and refreshes
+            account and card balances. That needs a Firebase project with Cloud Functions and
+            Plaid keys, which this demo does not have. To see how a balance moves your net
+            worth here, tap an account and change its balance.
+          </DialogDescription>
+          <DialogFooter>
+            <Button onClick={() => setOpen(false)}>Got it</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

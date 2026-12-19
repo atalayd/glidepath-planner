@@ -2,8 +2,9 @@
 
 import { ArrowDown, ArrowUp } from "lucide-react";
 import type { ForecastResult, PlanInput, Strategy } from "@/engine";
+import { AnimatedMonth } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
-import { monthLabel, monthsBetween } from "@/lib/format";
+import { monthsBetween } from "@/lib/format";
 import { formatCents } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -73,7 +74,7 @@ export function ScenarioPanel({
     <aside className="space-y-5 rounded-2xl border bg-card p-5">
       <div>
         <h2 className="font-medium">Scenario</h2>
-        <p className="text-xs text-muted-foreground">changes preview live — save to keep them</p>
+        <p className="text-xs text-muted-foreground">changes show right away. Save to keep them.</p>
       </div>
 
       <div>
@@ -165,9 +166,9 @@ export function ScenarioPanel({
 
       <div className="space-y-2 rounded-xl bg-secondary/50 p-3.5 text-sm">
         <div className="flex justify-between">
-          <span className="text-muted-foreground">Debt-free</span>
+          <span className="text-muted-foreground">Card payoff</span>
           <span className="tnum font-medium">
-            {current.debtFreeMonth ? monthLabel(current.debtFreeMonth) : "—"}
+            {current.debtFreeMonth ? <AnimatedMonth month={current.debtFreeMonth} /> : "—"}
             {deltaMonths !== 0 && (
               <span className={cn("ml-1.5", deltaMonths > 0 ? "text-status-good" : "text-status-crit")}>
                 {deltaMonths > 0 ? `${deltaMonths} mo sooner` : `${-deltaMonths} mo later`}

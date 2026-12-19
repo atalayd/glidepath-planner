@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Check, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAppData } from "@/components/layout/app-shell";
@@ -8,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { updateHousehold } from "@/lib/db";
+import { demoMode } from "@/lib/firebase";
 import { cn } from "@/lib/utils";
 
 /**
@@ -24,7 +26,7 @@ const MODELS: { slug: string; label: string; note: string }[] = [
   {
     slug: "nvidia/nemotron-3-ultra-550b-a55b:free",
     label: "Nemotron 3 Ultra 550B",
-    note: "free · huge, but slow & chatty",
+    note: "free",
   },
   {
     slug: "nvidia/nemotron-3-super-120b-a12b:free",
@@ -39,12 +41,12 @@ const MODELS: { slug: string; label: string; note: string }[] = [
   {
     slug: "anthropic/claude-haiku-4.5",
     label: "Claude Haiku 4.5",
-    note: "paid · fast",
+    note: "paid",
   },
   {
     slug: "anthropic/claude-sonnet-4.5",
     label: "Claude Sonnet 4.5",
-    note: "paid · best answers",
+    note: "paid",
   },
 ];
 
@@ -173,7 +175,7 @@ function AiNotesSection() {
         <div>
           <h2 className="font-medium">Notes for the AI</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Goals, plans, constraints — Ask Glidepath sees this with every question.
+            Goals, plans and limits. Ask Glidepath sees this with every question.
           </p>
         </div>
         {saved && (
@@ -205,11 +207,14 @@ export default function SettingsPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
         <p className="text-sm text-muted-foreground">
-          Household-wide preferences — synced for everyone.
+          {demoMode ? "In the demo, the assistant answers set questions and bank sync is off. Display settings work." : "Preferences apply to everyone in your household."}
         </p>
       </div>
-      <AiModelSection />
-      <AiNotesSection />
+      {!demoMode && <AiModelSection />}
+      {!demoMode && <AiNotesSection />}
+      <Button nativeButton={false} render={<Link href="/import" />} variant="outline">
+        Import from Excel
+      </Button>
       <ColorSettings />
     </div>
   );

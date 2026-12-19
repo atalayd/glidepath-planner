@@ -3,7 +3,6 @@
 import { Check, Download, Maximize2, Minimize2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ForecastResult, PlanInput } from "@/engine";
-import { ymIndex } from "@/engine";
 import { Button } from "@/components/ui/button";
 import { monthLabel } from "@/lib/format";
 import { formatCents } from "@/lib/money";
@@ -58,7 +57,11 @@ export function ForecastGrid({
   const cards = plan.cards.filter((c) => c.balanceCents > 0);
   const planned = new Map(cards.map((c) => [c.id, c.plannedPaymentCents]));
   const promoEnd = new Map(cards.map((c) => [c.id, c.promoEndMonth]));
-  let cumulativePaid = 0;
+  const cumulativePaid = result.months.reduce((sum, month) => sum + month.paymentsCents, 0);
+  const paidByCard = new Map<string, number>();
+  for (const month of result.months) {
+    for (const c of month.cards) paidByCard.set(c.cardId, (paidByCard.get(c.cardId) ?? 0) + c.paymentCents);
+  }
 
   useEffect(() => {
     if (!expanded) return;
@@ -84,11 +87,12 @@ export function ForecastGrid({
       )}
     <div
       className={cn(
-        "rounded-2xl border bg-card",
+        // overflow-hidden keeps the footer row's square cells inside the rounded corners.
+        "min-w-0 overflow-hidden rounded-2xl border bg-card",
         expanded && "fixed inset-2 z-50 flex flex-col shadow-2xl md:inset-6",
       )}
     >
-      <div className="flex items-center justify-between border-b px-5 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3">
         <div>
           <h2 className="font-medium">Month by month</h2>
           <p className="text-xs text-muted-foreground">
@@ -138,7 +142,6 @@ export function ForecastGrid({
           <tbody>
             {result.months.map((m) => {
               const byId = new Map(m.cards.map((c) => [c.cardId, c]));
-              cumulativePaid += m.paymentsCents;
               return (
                 <tr key={m.month} className="group">
                   <td className="tnum sticky left-0 z-10 whitespace-nowrap border-b border-[var(--grid-hairline)] bg-card px-4 py-2 font-medium text-muted-foreground group-hover:text-foreground">
@@ -199,10 +202,15 @@ export function ForecastGrid({
           </tbody>
           <tfoot>
             <tr>
-              <td className="sticky left-0 bg-card px-4 py-2.5 text-left font-medium">Total paid</td>
-              <td colSpan={cards.length} className="tnum bg-card px-3 py-2.5 text-right font-medium">
-                {formatCents(cumulativePaid)}
+              <td className="sticky left-0 bg-card px-4 py-2.5 text-left">
+                <span className="block font-medium">Total paid</span>
+                <span className="tnum block font-semibold">{formatCents(cumulativePaid)}</span>
               </td>
+              {cards.map((c) => (
+                <td key={c.id} className="tnum bg-card px-3 py-2.5 text-right align-bottom font-medium">
+                  {formatCents(paidByCard.get(c.id) ?? 0)}
+                </td>
+              ))}
               <td colSpan={2} className="bg-card" />
             </tr>
           </tfoot>

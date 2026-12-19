@@ -17,6 +17,7 @@ import {
 import type { ForecastResult, PlanInput } from "@/engine";
 import { formatCents, formatCentsWhole } from "@/lib/money";
 import { monthLabel, monthLabelShort } from "@/lib/format";
+import { useDrawIn } from "@/components/charts/use-draw-in";
 
 type Point = { month: string; freed: number };
 
@@ -25,6 +26,7 @@ type Point = { month: string; freed: number };
  * Excel could never show. Steps up every time a card is paid off.
  */
 export function FreedCashChart({ result }: { result: ForecastResult }) {
+  const drawIn = useDrawIn();
   const data: Point[] = result.months.map((m) => ({
     month: m.month,
     freed: m.recurringFreedCents / 100,
@@ -73,7 +75,7 @@ export function FreedCashChart({ result }: { result: ForecastResult }) {
             strokeWidth={2}
             fill="var(--primary)"
             fillOpacity={0.12}
-            isAnimationActive={false}
+            {...drawIn}
           />
         </AreaChart>
       </ResponsiveContainer>
@@ -95,6 +97,7 @@ type FlowPoint = {
  * cash flow is the thing the alerts warn about.
  */
 export function NetCashFlowChart({ result }: { result: ForecastResult }): ReactElement {
+  const drawIn = useDrawIn();
   const data: FlowPoint[] = result.months.map((m) => ({
     month: m.month,
     net: m.netCashFlowCents / 100,
@@ -157,7 +160,7 @@ export function NetCashFlowChart({ result }: { result: ForecastResult }): ReactE
               );
             }}
           />
-          <Bar dataKey="net" isAnimationActive={false}>
+          <Bar dataKey="net" {...drawIn}>
             {data.map((d) => (
               <Cell
                 key={d.month}

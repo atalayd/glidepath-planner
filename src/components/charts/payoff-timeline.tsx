@@ -218,8 +218,8 @@ export function PayoffTimeline({
   return (
     <div className="space-y-1">
       <div className="flex h-5 select-none">
-        <div className="w-44 shrink-0 xl:w-64" />
-        <div className="w-24 shrink-0 pr-8 text-right text-[10px] uppercase tracking-wide text-muted-foreground">
+        <div className="w-32 shrink-0 md:w-44 xl:w-64" />
+        <div className="hidden w-24 shrink-0 pr-8 text-right md:block text-[10px] uppercase tracking-wide text-muted-foreground">
           payment
         </div>
         <div className="relative mr-2 flex-1">
@@ -227,7 +227,7 @@ export function PayoffTimeline({
             <span
               key={t}
               className={cn(
-                "absolute top-0 text-[11px] text-muted-foreground",
+                "absolute top-0 whitespace-nowrap text-[11px] text-muted-foreground",
                 t !== start && "-translate-x-1/2",
               )}
               style={{ left: `${pct(t)}%` }}
@@ -238,7 +238,7 @@ export function PayoffTimeline({
         </div>
       </div>
       <div className="relative">
-        <div aria-hidden className="pointer-events-none absolute inset-0 ml-68 mr-2 xl:ml-88">
+        <div aria-hidden className="pointer-events-none absolute inset-0 ml-32 mr-2 md:ml-68 xl:ml-88">
           {ticks.map((t) => (
             <span
               key={t}
@@ -253,21 +253,27 @@ export function PayoffTimeline({
             const width = Math.max(pct(barEnd) - 0, 1.2);
             return (
               <li key={row.id} className="group flex h-9 items-center">
-                <div className="flex w-44 shrink-0 items-center gap-1.5 pr-3 xl:w-64">
+                <div className="flex w-32 shrink-0 items-center gap-1.5 pr-3 md:w-44 xl:w-64">
                   {onEditCard && (
                     <button
                       type="button"
                       aria-label={`Edit ${row.name}`}
                       onClick={() => onEditCard(row.id)}
-                      className="shrink-0 rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
+                      className="shrink-0 rounded p-0.5 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"
                     >
                       <Pencil className="size-3.5" />
                     </button>
                   )}
-                  <span className="truncate text-sm">{row.name}</span>
+                  {/* Below md the bar is too short for the in-bar balance chip, so it moves under the name. */}
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm">{row.name}</span>
+                    <span className="tnum block text-[10px] leading-3 text-muted-foreground md:hidden">
+                      {formatCentsWhole(row.balanceCents)}
+                    </span>
+                  </span>
                   <OwnerChip owner={row.owner} className="hidden border-0 px-0 xl:inline-flex" />
                 </div>
-                <div className="flex w-24 shrink-0 items-baseline justify-end gap-0.5 pr-3">
+                <div className="hidden w-24 shrink-0 items-baseline justify-end gap-0.5 pr-3 md:flex">
                   <InlineMoney
                     cents={row.paymentCents}
                     label={`${row.name} monthly payment`}
@@ -291,7 +297,7 @@ export function PayoffTimeline({
                         : `${row.name}: not paid off within the plan`
                     }
                   />
-                  <span className="tnum pointer-events-none absolute left-1 top-1/2 -translate-y-1/2 rounded bg-card/90 px-1.5 py-px text-[10px] font-medium">
+                  <span className="tnum pointer-events-none absolute left-1 top-1/2 hidden -translate-y-1/2 rounded bg-card/90 px-1.5 py-px text-[10px] font-medium md:block">
                     {formatCentsWhole(row.balanceCents)}
                   </span>
                   {row.lots.length > 0
@@ -323,7 +329,7 @@ export function PayoffTimeline({
                   {row.missChip && (
                     <span
                       className={cn(
-                        "absolute top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-status-crit/15 px-2 py-0.5 text-[11px] font-medium text-status-crit",
+                        "absolute top-1/2 hidden -translate-y-1/2 whitespace-nowrap rounded-full bg-status-crit/15 md:block px-2 py-0.5 text-[11px] font-medium text-status-crit",
                         width > 70 && "bg-card/90",
                       )}
                       style={
@@ -341,7 +347,7 @@ export function PayoffTimeline({
           })}
         </ul>
       </div>
-      <div className="ml-68 mr-2 flex flex-wrap gap-x-5 gap-y-1 pt-3 text-[11px] text-muted-foreground xl:ml-88">
+      <div className="mr-2 flex flex-wrap gap-x-5 gap-y-1 pt-3 text-[11px] text-muted-foreground md:ml-68 xl:ml-88">
         <span className="flex items-center gap-1.5">
           <span className="h-2 w-4 rounded-sm bg-status-good/80" /> clears 0% window
         </span>

@@ -1,11 +1,13 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
 import { cn } from "@/lib/utils";
+import { useDrawIn } from "@/components/charts/use-draw-in";
 
 type StatTileProps = {
   label: string;
-  value: string;
+  value: ReactNode;
   /** Small line under the value, e.g. "in 34 months". */
   hint?: string | undefined;
   /** Monthly values to sparkline behind the figure; omit for none. */
@@ -15,6 +17,7 @@ type StatTileProps = {
 };
 
 export function StatTile({ label, value, hint, spark, hero }: StatTileProps) {
+  const drawIn = useDrawIn();
   const points = spark?.map((v, i) => ({ i, v }));
   const hasSpark = points !== undefined && points.length > 1;
   return (
@@ -46,7 +49,7 @@ export function StatTile({ label, value, hint, spark, hero }: StatTileProps) {
                 stroke="var(--primary)"
                 strokeWidth={2}
                 fill="url(#sparkFill)"
-                isAnimationActive={false}
+                {...drawIn}
               />
             </AreaChart>
           </ResponsiveContainer>

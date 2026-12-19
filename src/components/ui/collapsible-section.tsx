@@ -2,22 +2,29 @@
 
 import { ChevronDown } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /** Open state, optionally remembered per panel in localStorage. */
 export function useCollapse(storageKey?: string, defaultOpen = true) {
-  const [open, setOpen] = useState(defaultOpen);
-  useEffect(() => {
+  const [open, setOpen] = useState(() => {
+    if (!storageKey || typeof window === "undefined") return defaultOpen;
+    try {
+      const saved = window.localStorage.getItem(storageKey);
+      return saved === null ? defaultOpen : saved === "1";
+    } catch {
+      return defaultOpen;
+    }
+  });
+  const toggle = () => {
+    setOpen(!open);
     if (!storageKey) return;
-    const saved = window.localStorage.getItem(storageKey);
-    if (saved !== null) setOpen(saved === "1");
-  }, [storageKey]);
-  const toggle = () =>
-    setOpen((v) => {
-      if (storageKey) window.localStorage.setItem(storageKey, v ? "0" : "1");
-      return !v;
-    });
+    try {
+      window.localStorage.setItem(storageKey, open ? "0" : "1");
+    } catch {
+      // Panels still work when the browser blocks persistent storage.
+    }
+  };
   return { open, toggle };
 }
 

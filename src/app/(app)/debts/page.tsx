@@ -101,11 +101,11 @@ function DebtRow({ debt, onEdit }: { debt: Debt; onEdit: () => void }) {
       onClick={onEdit}
       className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-3 text-left transition-colors hover:bg-secondary/40"
     >
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 basis-full sm:flex-1">
         <p className="truncate text-sm font-medium">{debt.name}</p>
         <p className="text-xs text-muted-foreground">
           {debt.paymentCents > 0 ? `${formatCents(debt.paymentCents)}/mo` : "no payment set"}
-          {debt.dueDay ? ` · due ${debt.dueDay}th` : ""}
+          {debt.dueDay ? ` · due day ${debt.dueDay}` : ""}
           {debt.kind === "loan" && debt.startMonth ? ` · from ${monthLabel(debt.startMonth)}` : ""}
           {debt.kind === "loan" && debt.endMonth ? ` · ends ${monthLabel(debt.endMonth)}` : ""}
           {debt.apr !== null ? ` · ${debt.apr}% APR` : ""}
@@ -113,7 +113,7 @@ function DebtRow({ debt, onEdit }: { debt: Debt; onEdit: () => void }) {
       </div>
       <PromoChip debt={debt} />
       <UtilizationBar balance={debt.balanceCents} limit={debt.limitCents} />
-      <p className="tnum w-24 text-right text-sm font-semibold">
+      <p className="tnum ml-auto w-24 text-right text-sm font-semibold">
         {formatCents(debt.balanceCents)}
       </p>
       <LotStrip debt={debt} />
@@ -127,13 +127,8 @@ export default function DebtsPage() {
   const [open, setOpen] = useState(false);
 
   const owners = useMemo(() => [...new Set(debts.map((d) => d.owner))].sort(), [debts]);
-  const paidFromOptions = useMemo(
-    () =>
-      [...new Set(debts.flatMap((d) => (d.paidFrom ? [d.paidFrom] : [])))].sort(),
-    [debts],
-  );
-  const cards = debts.filter((d) => d.kind === "card" && d.active);
-  const activeCards = cards.filter((c) => c.balanceCents > 0);
+  const cards = useMemo(() => debts.filter((d) => d.kind === "card" && d.active), [debts]);
+  const activeCards = useMemo(() => cards.filter((c) => c.balanceCents > 0), [cards]);
   const paidOff = cards.filter((c) => c.balanceCents === 0);
   const loans = debts.filter((d) => d.kind === "loan" && d.active);
   const inactive = debts.filter((d) => !d.active);
@@ -204,7 +199,7 @@ export default function DebtsPage() {
 
       {activeCards.length === 0 && (
         <div className="rounded-2xl border border-dashed p-10 text-center text-sm text-muted-foreground">
-          No cards yet — add your first 0% APR card to start the payoff plan.
+          No cards yet. Add your first 0% APR card to start the payoff plan.
         </div>
       )}
 
@@ -214,7 +209,7 @@ export default function DebtsPage() {
           defaultOpen={false}
           title={
             <p className="text-[13px] font-medium text-muted-foreground">
-              Paid off — payment freed
+              Paid off, payment freed
             </p>
           }
         >
@@ -273,7 +268,6 @@ export default function DebtsPage() {
       <DebtSheet
         householdId={household.id}
         owners={owners}
-        paidFromOptions={paidFromOptions}
         tags={tags}
         debt={editing}
         open={open}

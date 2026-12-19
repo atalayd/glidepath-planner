@@ -1,9 +1,8 @@
 import { setGlobalOptions } from "firebase-functions";
-import * as logger from "firebase-functions/logger";
 import { defineSecret, defineString } from "firebase-functions/params";
 import { onCall, onRequest } from "firebase-functions/https";
 import { Configuration, CountryCode, PlaidApi, PlaidEnvironments, Products } from "plaid";
-import { assertMember, db, requireAuth, requireString } from "./common";
+import { assertMember, db, requestPlaid, requireAuth, requireString } from "./common";
 import { syncPlaidItem, type PlaidItem } from "./sync";
 
 setGlobalOptions({ region: "us-central1" });
@@ -45,14 +44,16 @@ export const createLinkToken = onCall<CreateLinkTokenData>(
     const householdId = requireString(request.data?.householdId, "householdId");
     await assertMember(uid, householdId);
 
-    const res = await plaidClient().linkTokenCreate({
-      user: { client_user_id: uid },
-      client_name: "Glidepath",
-      products: [Products.Liabilities, Products.Transactions],
-      country_codes: [CountryCode.Us],
-      language: "en",
-      transactions: { days_requested: 90 },
-    });
+    const res = await requestPlaid(() =>
+      plaidClient().linkTokenCreate({
+        user: { client_user_id: uid },
+        client_name: "Glidepath",
+        products: [Products.Liabilities, Products.Transactions],
+        country_codes: [CountryCode.Us],
+        language: "en",
+        transactions: { days_requested: 90 },
+      }),
+    );
     return { linkToken: res.data.link_token };
   },
 );
@@ -73,7 +74,9 @@ export const exchangePublicToken = onCall<ExchangePublicTokenData>(
     await assertMember(uid, householdId);
 
     const plaid = plaidClient();
-    const exchange = await plaid.itemPublicTokenExchange({ public_token: publicToken });
+    const exchange = await requestPlaid(() =>
+      plaid.itemPublicTokenExchange({ public_token: publicToken }),
+    );
     const item: PlaidItem = {
       accessToken: exchange.data.access_token,
       itemId: exchange.data.item_id,
@@ -112,13 +115,7 @@ export const syncItem = onCall<SyncItemData>({ secrets: plaidSecrets }, async (r
   return { items: items.size, accounts, debtsUpdated };
 });
 
-/** Phase C will route TRANSACTIONS webhooks into a sync; for now just ack. */
-export const plaidWebhook = onRequest((req, res) => {
-  const body = (req.body ?? {}) as Record<string, unknown>;
-  logger.info("plaid webhook", {
-    webhookType: body["webhook_type"],
-    webhookCode: body["webhook_code"],
-    itemId: body["item_id"],
-  });
+/** Balance refreshes are manual. Acknowledge callbacks without logging their contents. */
+export const plaidWebhook = onRequest((_req, res) => {
   res.status(200).send("ok");
 });

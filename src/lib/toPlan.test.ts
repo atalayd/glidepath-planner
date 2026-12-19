@@ -33,6 +33,15 @@ const loan = (over: Partial<Debt> & { id: string }): Debt => ({
 
 const income = { id: "i", name: "Income", amountCents: 8_000_00, dueDay: null, createdAt: 0 };
 
+it("waits for the first payment month before applying a card's budget", () => {
+  const card = loan({
+    id: "future", kind: "card", startMonth: "2026-09", balanceCents: 600_00,
+  });
+  const result = simulate(toPlan("2026-07", household, [card], [income], []));
+  expect(result.months.map((m) => m.paymentsCents)).toEqual([0, 0, 300_00, 300_00]);
+  expect(result.debtFreeMonth).toBe("2026-10");
+});
+
 describe("toPlan: loan payment windows", () => {
   it("keeps an undated loan as a constant expense", () => {
     const plan = toPlan("2026-07", household, [loan({ id: "auto" })], [income], []);

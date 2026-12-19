@@ -104,6 +104,7 @@ export function toPlan(
       owner: c.owner,
       limitCents: c.limitCents,
       balanceCents: c.balanceCents,
+      startMonth: c.startMonth ?? undefined,
       promoEndMonth: c.promoEndMonth,
       plannedPaymentCents: c.paymentCents,
       ...(c.lots && c.lots.length > 0

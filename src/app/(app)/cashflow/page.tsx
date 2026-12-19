@@ -7,6 +7,7 @@ import { ExpensesPanel } from "@/components/cashflow/expenses-panel";
 import { MoneyMixPanel } from "@/components/cashflow/money-mix-panel";
 import { useAppData } from "@/components/layout/app-shell";
 import { StatTile } from "@/components/stat-tile";
+import { AnimatedNumber } from "@/components/ui/animated-number";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/reveal";
 import { formatCents, formatCentsWhole } from "@/lib/money";
@@ -43,15 +44,15 @@ export default function CashFlowPage() {
 
       <Reveal>
         <div className="grid gap-3 sm:grid-cols-3">
-          <StatTile label="Monthly income" value={formatCentsWhole(incomeTotal)} />
+          <StatTile label="Monthly income" value={<AnimatedNumber value={incomeTotal} format={formatCentsWhole} />} />
           <StatTile
             label="Cash expenses"
-            value={formatCentsWhole(cashExpenses)}
+            value={<AnimatedNumber value={cashExpenses} format={formatCentsWhole} />}
             hint={loanTotal > 0 ? `includes ${formatCents(loanTotal)} loan payments` : undefined}
           />
           <StatTile
             label="Left for debt"
-            value={formatCentsWhole(incomeTotal - cashExpenses)}
+            value={<AnimatedNumber value={incomeTotal - cashExpenses} format={formatCentsWhole} />}
             hint={`cards take ${formatCents(cardBudget)} + extra ${formatCents(household.extraMonthlyCents)}`}
             hero
           />
@@ -72,7 +73,7 @@ export default function CashFlowPage() {
           </div>
           {incomes.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">
-              No income yet — add your monthly household income.
+              No income yet. Add your monthly household income.
             </p>
           ) : (
             <ul className="space-y-1.5">
@@ -83,7 +84,7 @@ export default function CashFlowPage() {
                     onClick={() => openEntry({ type: "income", item: income })}
                     className="flex w-full items-center gap-3 rounded-xl border px-4 py-2.5 text-left transition-colors hover:bg-secondary/40"
                   >
-                    <span className="min-w-0 flex-1 truncate text-sm">{income.name}</span>
+                    <span className="min-w-0 flex-1 text-sm sm:truncate">{income.name}</span>
                     <span className="tnum text-sm font-semibold">
                       {formatCents(income.amountCents)}/mo
                     </span>
@@ -107,7 +108,6 @@ export default function CashFlowPage() {
       <EntrySheet
         householdId={household.id}
         categories={[]}
-        paidFromOptions={[]}
         entry={entry}
         open={open}
         onClose={() => setOpen(false)}

@@ -63,7 +63,7 @@ export function TagPicker({
         ))}
         {tags.length === 0 && (
           <span className="text-xs text-muted-foreground">
-            No tags yet — create one below (e.g. renovation, business, school).
+            No tags yet. Create one below, such as renovation, business or school.
           </span>
         )}
       </div>

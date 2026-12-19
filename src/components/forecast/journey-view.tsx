@@ -6,25 +6,26 @@ import type { ReactElement, ReactNode } from "react";
 import { JourneyChart } from "@/components/forecast/journey-chart";
 import { JourneyTimeline, type Milestone } from "@/components/forecast/journey-timeline";
 import { Button } from "@/components/ui/button";
+import { AnimatedMonth, AnimatedNumber } from "@/components/ui/animated-number";
 import { CountUp, Reveal } from "@/components/ui/reveal";
 import type { ForecastResult, PlanInput } from "@/engine";
-import { ymFromIndex, ymIndex } from "@/engine";
+import { ymIndex } from "@/engine";
 import { monthLabel, monthsBetween } from "@/lib/format";
 import { formatCents, formatCentsWhole } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 const MILESTONE_ORDER: Record<Milestone["kind"], number> = {
-  payoff: 0,
-  "promo-miss": 1,
-  "promo-ok": 2,
-  "loan-end": 3,
-  event: 4,
+  event: 0,
+  payoff: 1,
+  "promo-miss": 2,
+  "promo-ok": 3,
+  "loan-end": 4,
 };
 
 /**
  * Every story beat the plan produces: card payoffs, 0% windows closing (kept
  * or missed), loan payments ending, and planned events starting. Sorted by
- * month, then by narrative weight within a month.
+ * month, then planned events first, so a payment added in a month reads before the payoff it causes.
  */
 function buildMilestones(plan: PlanInput, result: ForecastResult): Milestone[] {
   const cardById = new Map(plan.cards.map((c) => [c.id, c]));
@@ -115,7 +116,7 @@ function Kpi({
       >
         {value}
       </div>
-      <p className="mt-1 truncate text-xs text-muted-foreground">{hint}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
     </div>
   );
 }
@@ -137,8 +138,7 @@ export function JourneyView({
         <div>
           <h2 className="text-lg font-semibold tracking-tight">Nothing left to pay down</h2>
           <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-            No active cards carry a balance. Add a card and the journey to debt-free maps itself
-            out here.
+            No active cards carry a balance. Add a card to see your payoff plan.
           </p>
         </div>
         <Button nativeButton={false} render={<Link href="/debts" />}>
@@ -165,10 +165,10 @@ export function JourneyView({
         <Reveal className="h-full">
           <Kpi
             hero
-            label="Debt-free date"
+            label="Card payoff date"
             value={
               debtFree ? (
-                <CountUp value={ymIndex(debtFree)} format={(v) => monthLabel(ymFromIndex(v))} />
+                <AnimatedMonth month={debtFree} />
               ) : (
                 "—"
               )
@@ -183,7 +183,7 @@ export function JourneyView({
         <Reveal delay={0.06} className="h-full">
           <Kpi
             label="Card debt remaining"
-            value={<CountUp value={totalDebt} format={formatCentsWhole} />}
+            value={<AnimatedNumber value={totalDebt} format={formatCentsWhole} />}
             hint={`across ${activeCards.length} card${activeCards.length === 1 ? "" : "s"}`}
           />
         </Reveal>
@@ -206,9 +206,9 @@ export function JourneyView({
         </Reveal>
         <Reveal delay={0.18} className="h-full">
           <Kpi
-            label="Cascade at the end"
-            value={<CountUp value={cascadeCents} format={(v) => `${formatCents(v)}/mo`} />}
-            hint="planned payments freed by the finish line"
+            label="Freed-up payments"
+            value={<AnimatedNumber value={cascadeCents} format={(v) => `${formatCents(v)}/mo`} />}
+            hint="from paid-off cards by the final month"
           />
         </Reveal>
       </div>
@@ -216,9 +216,9 @@ export function JourneyView({
       <Reveal delay={0.12}>
         <section className="rounded-2xl border bg-card p-5">
           <div className="mb-3">
-            <h2 className="font-medium">The descent</h2>
+            <h2 className="font-medium">Card balances</h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              total card balance gliding to zero — every payoff bends the curve
+              Projected balance after each monthly payment
             </p>
           </div>
           <JourneyChart result={result} milestones={milestones} />
@@ -236,7 +236,6 @@ export function JourneyView({
           <JourneyTimeline
             milestones={journeyMilestones}
             debtFreeMonth={debtFree}
-            cascadeCents={cascadeCents}
           />
         </section>
       </Reveal>

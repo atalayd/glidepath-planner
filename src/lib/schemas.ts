@@ -277,7 +277,8 @@ export function converter<T extends { id: string }>(
 ): FirestoreDataConverter<T> {
   return {
     toFirestore(value: T): DocumentData {
-      const { id: _id, ...data } = value;
+      const data: DocumentData = { ...value };
+      delete data.id;
       return data;
     },
     fromFirestore(snapshot: QueryDocumentSnapshot): T {

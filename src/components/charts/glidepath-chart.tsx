@@ -11,19 +11,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { useAppData } from "@/components/layout/app-shell";
 import type { ForecastResult, PlanInput } from "@/engine";
+import { ownerColor } from "@/lib/colors";
 import { formatCents, formatCentsWhole } from "@/lib/money";
 import { monthLabel, monthLabelShort } from "@/lib/format";
+import { useDrawIn } from "@/components/charts/use-draw-in";
 
 const OWNER_KEYS = ["s0", "s1", "s2", "s3", "s4"] as const;
-const OWNER_COLORS = [
-  "var(--chart-1)",
-  "var(--chart-2)",
-  "var(--chart-3)",
-  "var(--chart-4)",
-  "var(--chart-5)",
-] as const;
-
 type SeriesKey = (typeof OWNER_KEYS)[number] | "other";
 
 type Series = { key: SeriesKey; name: string; color: string };
@@ -43,6 +38,8 @@ export function GlidepathChart({
   plan: PlanInput;
   result: ForecastResult;
 }): ReactElement {
+  const drawIn = useDrawIn();
+  const { household } = useAppData();
   const owners = [...new Set(plan.cards.map((c) => c.owner))].sort();
   const named = owners.slice(0, OWNER_KEYS.length);
   const keyOfOwner = new Map<string, SeriesKey>(named.map((o, i) => [o, OWNER_KEYS[i] ?? "other"]));
@@ -57,7 +54,7 @@ export function GlidepathChart({
   const series: Series[] = named.map((name, i) => ({
     key: OWNER_KEYS[i] ?? "other",
     name,
-    color: OWNER_COLORS[i] ?? "var(--muted-foreground)",
+    color: ownerColor(household, name, i),
   }));
   if (otherNeeded) series.push({ key: "other", name: "Other", color: "var(--muted-foreground)" });
 
@@ -76,7 +73,7 @@ export function GlidepathChart({
     return (
       <div className="flex h-56 items-center justify-center text-center">
         <p className="text-sm text-muted-foreground">
-          No card balances to glide down — you&apos;re already at zero.
+          No card balances left. You&apos;re already at zero.
         </p>
       </div>
     );
@@ -143,7 +140,7 @@ export function GlidepathChart({
                 stroke="var(--muted-foreground)"
                 strokeDasharray="3 3"
                 label={{
-                  value: "debt-free",
+                  value: "cards paid off",
                   fill: "var(--muted-foreground)",
                   fontSize: 11,
                   position: "insideTopRight",
@@ -161,7 +158,7 @@ export function GlidepathChart({
                 strokeWidth={2}
                 fill={s.color}
                 fillOpacity={0.7}
-                isAnimationActive={false}
+                {...drawIn}
               />
             ))}
           </AreaChart>

@@ -7,17 +7,6 @@ export type ParsedWorkbook = {
   expenses: Omit<Expense, "id" | "createdAt">[];
 };
 
-const cents = (v: unknown): number => (typeof v === "number" ? Math.round(v * 100) : 0);
-
-const paidFrom = (v: unknown): "my" | "joint" | "card" | null => {
-  if (typeof v !== "string") return null;
-  const s = v.trim().toLowerCase();
-  if (s === "my") return "my";
-  if (s === "joint") return "joint";
-  if (s === "credit card") return "card";
-  return null;
-};
-
 const CATEGORY: Record<string, string> = {
   "car insurance": "insurance",
   "auto loan": "transport",
@@ -34,71 +23,117 @@ const CATEGORY: Record<string, string> = {
   mortgage: "housing",
 };
 
-/**
- * Parses the budget sheet layout: cards in columns A-H, liabilities in J-M,
- * each table ending at its "Total …" row; everything below the totals is the
- * sheet's known-wrong math and is ignored. Reads input values only — the
- * engine recomputes all derived numbers. "0 APR Months" means months
- * remaining as of `asOfMonth`.
- */
+const blank = (v: unknown) => v == null || (typeof v === "string" && !v.trim());
+
+function label(v: unknown, address: string): string {
+  if (typeof v !== "string" || !v.trim()) throw new Error(`Enter a name in ${address}.`);
+  return v.trim();
+}
+
+function cents(v: unknown, address: string): number {
+  if (typeof v !== "number" || v < 0 || !Number.isSafeInteger(Math.round(v * 100))) {
+    throw new Error(`Enter a nonnegative dollar amount as a number in ${address}.`);
+  }
+  return Math.round(v * 100);
+}
+
+function day(v: unknown, address: string): number | null {
+  if (blank(v)) return null;
+  if (typeof v !== "number" || !Number.isInteger(v) || v < 1 || v > 31) {
+    throw new Error(`Enter a day from 1 to 31 in ${address}, or leave it blank.`);
+  }
+  return v;
+}
+
+function source(v: unknown, address: string): string | null {
+  if (blank(v)) return null;
+  const value = label(v, address);
+  return /^(credit )?card$/i.test(value) ? "card" : value;
+}
+
+function readFirstSheet(buffer: ArrayBuffer): XLSX.WorkSheet {
+  // SheetJS can also interpret plain text as a spreadsheet. Require an Excel container.
+  const [a, b] = new Uint8Array(buffer);
+  if ((a === 0x50 && b === 0x4b) || (a === 0xd0 && b === 0xcf)) {
+    try {
+      const book = XLSX.read(buffer, { type: "array", sheets: 0, cellDates: true });
+      const first = book.SheetNames[0];
+      if (first && book.Sheets[first]) return book.Sheets[first];
+    } catch {
+      // Show the same actionable message for corrupt and encrypted files.
+    }
+  }
+  throw new Error("Choose a readable, unencrypted .xlsx or .xls workbook.");
+}
+
+/** Read fixed columns on the first sheet. Each table ends at its own Total row. */
 export function parseWorkbook(buffer: ArrayBuffer, asOfMonth: YearMonth): ParsedWorkbook {
-  const workbook = XLSX.read(buffer, { type: "array" });
-  const sheetName = workbook.SheetNames[0];
-  const sheet = sheetName ? workbook.Sheets[sheetName] : undefined;
-  if (!sheet) throw new Error("Workbook has no sheets");
-
-  const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
-    header: 1,
-    raw: true,
-    defval: null,
-  });
-
+  const sheet = readFirstSheet(buffer);
+  if (typeof sheet.A1?.v !== "string" || typeof sheet.B1?.v !== "string" ||
+      typeof sheet.H1?.v !== "string") {
+    throw new Error("Put headings for card name, balance and payment in A1, B1 and H1.");
+  }
   const cards: ParsedWorkbook["cards"] = [];
   const expenses: ParsedWorkbook["expenses"] = [];
   let cardsDone = false;
   let expensesDone = false;
 
-  for (const row of rows.slice(1)) {
-    const [cardName, balance, promoMonths, limit, owner, from, dueDay, payment] = row;
-    if (typeof cardName === "string" && cardName.startsWith("Total")) cardsDone = true;
-    if (!cardsDone && typeof cardName === "string" && cardName.trim()) {
-      const promo = Number(promoMonths);
+  // Visit populated rows only. Excel can report a huge range for formatted empty cells.
+  const rows = new Set<number>();
+  for (const key of Object.keys(sheet)) {
+    if (/^[A-HJ-M]\d+$/.test(key)) rows.add(Number(key.slice(1)));
+  }
+  const isTotal = (v: unknown) => typeof v === "string" && /^totals?\b/i.test(v.trim());
+  for (const n of [...rows].sort((a, b) => a - b)) {
+    if (n === 1) continue;
+    const value = (col: string) => {
+      const address = col + n;
+      const cell = sheet[address];
+      if (cell?.t === "e" || (cell?.f && cell.v == null)) {
+        throw new Error(`Check the formula in ${address} or paste its value.`);
+      }
+      return cell?.v;
+    };
+    if (!cardsDone && isTotal(value("A"))) cardsDone = true;
+    if (!expensesDone && isTotal(value("J"))) expensesDone = true;
+    if (cardsDone && expensesDone) break;
+
+    if (!cardsDone && [..."ABCDEFGH"].some((col) => !blank(value(col)))) {
+      const months = value("C");
+      const promo = blank(months) ? 0 : Number(months);
+      const end = promo > 0 ? ymAdd(asOfMonth, promo - 1) : null;
+      if ((!blank(months) && !/^\d+$/.test(String(months))) || (end && end.length !== 7)) {
+        throw new Error(`Enter the whole number of months left at 0% in C${n}.`);
+      }
       cards.push({
-        name: cardName.trim(),
+        name: label(value("A"), "A" + n),
         kind: "card",
-        owner: typeof owner === "string" && owner.trim() ? owner.trim() : "Me",
-        balanceCents: cents(balance),
-        limitCents: cents(limit),
-        promoEndMonth:
-          Number.isFinite(promo) && promo > 0 ? ymAdd(asOfMonth, promo - 1) : null,
+        owner: blank(value("E")) ? "Me" : label(value("E"), "E" + n),
+        balanceCents: cents(value("B"), "B" + n),
+        limitCents: blank(value("D")) ? 0 : cents(value("D"), "D" + n),
+        promoEndMonth: end,
         apr: null,
         deferredInterest: false,
-        paymentCents: cents(payment),
-        paidFrom: paidFrom(from),
-        dueDay: typeof dueDay === "number" && dueDay >= 1 && dueDay <= 31 ? dueDay : null,
+        paymentCents: cents(value("H"), "H" + n),
+        paidFrom: source(value("F"), "F" + n),
+        dueDay: day(value("G"), "G" + n),
         active: true,
       });
     }
 
-    const [liabilityName, liabilityFrom, liabilityDue, amount] = row.slice(9);
-    if (typeof liabilityName === "string" && liabilityName.startsWith("Total")) {
-      expensesDone = true;
-    }
-    if (!expensesDone && typeof liabilityName === "string" && liabilityName.trim()) {
-      const name = liabilityName.trim();
+    if (!expensesDone && [..."JKLM"].some((col) => !blank(value(col)))) {
+      const name = label(value("J"), "J" + n);
+      const key = name.toLowerCase();
       expenses.push({
         name,
-        amountCents: cents(amount),
-        category: CATEGORY[name.toLowerCase()] ?? "other",
-        paidFrom: paidFrom(liabilityFrom),
-        dueDay:
-          typeof liabilityDue === "number" && liabilityDue >= 1 && liabilityDue <= 31
-            ? liabilityDue
-            : null,
+        amountCents: cents(value("M"), "M" + n),
+        category: Object.hasOwn(CATEGORY, key) ? CATEGORY[key]! : "other",
+        paidFrom: source(value("K"), "K" + n),
+        dueDay: day(value("L"), "L" + n),
       });
     }
   }
 
-  if (cards.length === 0) throw new Error("No cards found — is this the right sheet layout?");
+  if (!cards.length) throw new Error("Add at least one card below the headings on the first sheet.");
   return { cards, expenses };
 }

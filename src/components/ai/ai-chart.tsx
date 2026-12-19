@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 import {
   Bar,
   BarChart,
@@ -14,8 +14,10 @@ import {
   Tooltip,
   XAxis,
   YAxis,
+  type XAxisTickContentProps,
 } from "recharts";
 import { z } from "zod";
+import { useDrawIn } from "@/components/charts/use-draw-in";
 
 /**
  * Chart spec the AI may embed in an answer as a ```chart fenced block.
@@ -90,9 +92,36 @@ function SpecTooltip({
 
 const AXIS_TICK = { fontSize: 10, fill: "var(--muted-foreground)" } as const;
 
+/** Labels every bar shows before Recharts starts hiding some to avoid overlap. */
+const MAX_LABELED_BARS = 8;
+
+/** Narrowest slot per bar that still fits a wrapped label such as "Furniture card". */
+const MIN_BAR_SLOT_PX = 56;
+
+/** Two-line bar label ("Moving" / "card") so neighbouring names don't collide. */
+function WrappedTick({ x, y, payload }: XAxisTickContentProps): ReactElement {
+  const words = String(payload.value).split(" ");
+  const half = Math.ceil(words.length / 2);
+  const lines = words.length > 1 ? [words.slice(0, half).join(" "), words.slice(half).join(" ")] : words;
+  return (
+    <text x={x} y={y} textAnchor="middle" {...AXIS_TICK}>
+      {lines.map((line, i) => (
+        <tspan key={i} x={x} dy={i === 0 ? 10 : 11}>
+          {line}
+        </tspan>
+      ))}
+    </text>
+  );
+}
+
 /** Renders one AI-emitted chart spec with the app's validated palette. */
 export function AiChart({ spec }: { spec: ChartSpec }): ReactElement {
+  const drawIn = useDrawIn();
   const { type, title, unit, points } = spec;
+  const [width, setWidth] = useState(0);
+  // On a phone the bar labels would run into each other, so the bars lie on their side.
+  const sideways =
+    width > 0 && points.length <= MAX_LABELED_BARS && width / points.length < MIN_BAR_SLOT_PX;
 
   return (
     <div className="my-2 rounded-xl border bg-card p-3">
@@ -101,11 +130,53 @@ export function AiChart({ spec }: { spec: ChartSpec }): ReactElement {
         <DonutBody unit={unit} points={points} />
       ) : (
         <div className="h-40">
-          <ResponsiveContainer width="100%" height="100%">
-            {type === "bar" ? (
+          <ResponsiveContainer width="100%" height="100%" onResize={(w) => setWidth(w)}>
+            {type === "bar" && sideways ? (
+              <BarChart
+                data={points}
+                layout="vertical"
+                margin={{ top: 0, right: 8, bottom: 0, left: 0 }}
+              >
+                <CartesianGrid horizontal={false} stroke="var(--grid-hairline)" />
+                <XAxis
+                  type="number"
+                  tick={AXIS_TICK}
+                  tickFormatter={(v: number) => tick(v, unit)}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis
+                  type="category"
+                  dataKey="label"
+                  tick={AXIS_TICK}
+                  width="auto"
+                  interval={0}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip
+                  cursor={{ fill: "var(--secondary)" }}
+                  content={(p) => <SpecTooltip {...p} unit={unit} />}
+                />
+                <Bar
+                  dataKey="value"
+                  fill="var(--chart-1)"
+                  radius={[0, 4, 4, 0]}
+                  maxBarSize={18}
+                  {...drawIn}
+                />
+              </BarChart>
+            ) : type === "bar" ? (
               <BarChart data={points} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
                 <CartesianGrid vertical={false} stroke="var(--grid-hairline)" />
-                <XAxis dataKey="label" tick={AXIS_TICK} axisLine={false} tickLine={false} />
+                <XAxis
+                  dataKey="label"
+                  tick={WrappedTick}
+                  height={30}
+                  axisLine={false}
+                  tickLine={false}
+                  {...(points.length <= MAX_LABELED_BARS ? { interval: 0 } : {})}
+                />
                 <YAxis
                   tick={AXIS_TICK}
                   tickFormatter={(v: number) => tick(v, unit)}
@@ -122,7 +193,7 @@ export function AiChart({ spec }: { spec: ChartSpec }): ReactElement {
                   fill="var(--chart-1)"
                   radius={[4, 4, 0, 0]}
                   maxBarSize={28}
-                  isAnimationActive={false}
+                  {...drawIn}
                 />
               </BarChart>
             ) : (
@@ -150,7 +221,7 @@ export function AiChart({ spec }: { spec: ChartSpec }): ReactElement {
                   strokeWidth={2}
                   dot={false}
                   activeDot={{ r: 4 }}
-                  isAnimationActive={false}
+                  {...drawIn}
                 />
               </LineChart>
             )}
@@ -169,6 +240,7 @@ function DonutBody({
   unit: ChartSpec["unit"];
   points: ChartSpec["points"];
 }): ReactElement {
+  const drawIn = useDrawIn();
   const sorted = [...points].filter((p) => p.value > 0).sort((a, b) => b.value - a.value);
   const head = sorted.slice(0, SLOTS.length);
   const tail = sorted.slice(SLOTS.length);
@@ -197,7 +269,7 @@ function DonutBody({
               paddingAngle={2}
               stroke="var(--card)"
               strokeWidth={2}
-              isAnimationActive={false}
+              {...drawIn}
             >
               {slices.map((s) => (
                 <Cell key={s.label} fill={s.fill} />

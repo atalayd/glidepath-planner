@@ -78,17 +78,17 @@ export function PayoffMilestones({
     return (
       <div className="flex h-64 items-center justify-center text-center">
         <p className="text-sm text-muted-foreground">
-          No payoffs within the plan horizon yet — add cards or raise payments.
+          No payoffs within the plan horizon yet. Add cards or raise payments.
         </p>
       </div>
     );
   }
 
-  let cumulativeCents = 0;
-  const steps = milestones.map((m) => {
-    cumulativeCents += m.freedCents;
-    return { ...m, cumulativeCents };
-  });
+  const steps: (Milestone & { cumulativeCents: number })[] = [];
+  for (const milestone of milestones) {
+    const cumulativeCents = (steps.at(-1)?.cumulativeCents ?? 0) + milestone.freedCents;
+    steps.push({ ...milestone, cumulativeCents });
+  }
 
   const stepMotion = (index: number) =>
     reduced
@@ -130,12 +130,12 @@ export function PayoffMilestones({
                   +{formatCents(step.freedCents)}/mo freed
                 </span>
                 <span className="tnum rounded-full border px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                  cascade {formatCents(step.cumulativeCents)}/mo
+                  {formatCents(step.cumulativeCents)}/mo freed in total
                 </span>
               </div>
               {step.missResidualCents !== null && (
                 <p className="mt-1 text-xs font-medium text-status-crit">
-                  misses 0% window — {formatCents(step.missResidualCents)} left at promo end
+                  misses 0% window with {formatCents(step.missResidualCents)} left at promo end
                 </p>
               )}
             </div>
@@ -151,7 +151,7 @@ export function PayoffMilestones({
             <span className="mt-1 size-3 shrink-0 rounded-full border-2 border-primary bg-primary" />
           </span>
           <p className="min-w-0 flex-1 text-base font-semibold text-primary">
-            Debt-free — every payment is yours again
+            All cards paid off
           </p>
         </motion.li>
       )}

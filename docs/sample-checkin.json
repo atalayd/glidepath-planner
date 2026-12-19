@@ -1,0 +1,93 @@
+{
+  "month": "2026-11",
+  "title": "November sample review",
+  "asOf": "2026-11-30",
+  "summary": "The sample household spent $98 on food and set aside $102 of the $200 budget.",
+  "wins": [
+    "Groceries stayed within the plan."
+  ],
+  "kpis": [
+    {
+      "label": "Food spending",
+      "valueCents": 9800,
+      "suffix": "",
+      "hint": "Two purchases"
+    }
+  ],
+  "actions": [
+    {
+      "title": "Review the food budget",
+      "body": "Compare this month with the next grocery run."
+    }
+  ],
+  "transactions": [
+    {
+      "date": "2026-11-05",
+      "merchant": "Sample market",
+      "amountCents": 8000,
+      "account": "Everyday checking",
+      "category": "Food",
+      "verdict": "need",
+      "reason": "Groceries",
+      "pending": false
+    },
+    {
+      "date": "2026-11-20",
+      "merchant": "Sample cafe",
+      "amountCents": 1800,
+      "account": "Everyday checking",
+      "category": "Food",
+      "verdict": "cut",
+      "reason": "Dining out",
+      "pending": false
+    }
+  ],
+  "caps": [],
+  "budget": [
+    {
+      "category": "Food",
+      "label": "Food",
+      "planCents": 20000,
+      "realisticCents": 16000,
+      "note": "Groceries and dining out"
+    }
+  ],
+  "moneyIn": [
+    {
+      "label": "Paycheck",
+      "cents": 20000,
+      "oneTime": false
+    }
+  ],
+  "moneyOut": [
+    {
+      "label": "Food",
+      "cents": 9800
+    }
+  ],
+  "outlook": {
+    "startCents": 10200,
+    "monthName": "December",
+    "events": [
+      {
+        "day": 5,
+        "label": "Groceries",
+        "cents": -8000
+      }
+    ]
+  },
+  "promos": [],
+  "changes": [],
+  "insights": [],
+  "openQuestions": [],
+  "answered": [],
+  "notes": {
+    "spending": "",
+    "sorted": "",
+    "budget": "",
+    "cashflow": "",
+    "outlook": "",
+    "changes": "",
+    "method": "Illustrative data for a single spending category."
+  }
+}

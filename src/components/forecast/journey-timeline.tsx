@@ -40,14 +40,17 @@ type Entry = {
   chip: Chip;
 };
 
-function entryFor(m: Milestone): Entry {
+function entryFor(m: Milestone, debtFreeMonth: YearMonth | null): Entry {
   switch (m.kind) {
     case "payoff":
       return {
         icon: <CircleCheck className="size-4 text-primary" />,
         dot: "bg-primary",
         title: `${m.cardName} paid off`,
-        sub: "its payment joins the cascade",
+        sub:
+          m.month === debtFreeMonth
+            ? "no cards are left, so its payment returns to your cash flow"
+            : "its payment moves to the next card",
         chip:
           m.freesCents > 0 ? { text: `+${formatCents(m.freesCents)}/mo`, tone: "primary" } : null,
       };
@@ -56,7 +59,7 @@ function entryFor(m: Milestone): Entry {
         icon: <ShieldCheck className="size-4 text-status-good" />,
         dot: "bg-status-good",
         title: `${m.cardName} 0% window closes`,
-        sub: "cleared on time — no deferred interest",
+        sub: "cleared on time, no deferred interest",
         chip: null,
       };
     case "promo-miss":
@@ -67,7 +70,7 @@ function entryFor(m: Milestone): Entry {
         sub:
           m.requiredCents !== null
             ? `${formatCents(m.residualCents)} would remain when the promo ends`
-            : `${formatCents(m.residualCents)} remains — the window has already closed`,
+            : `${formatCents(m.residualCents)} remains and the window has already closed`,
         chip:
           m.requiredCents !== null
             ? { text: `needs ${formatCents(m.requiredCents)}/mo`, tone: "crit" }
@@ -100,20 +103,20 @@ function entryFor(m: Milestone): Entry {
 export function JourneyTimeline({
   milestones,
   debtFreeMonth,
-  cascadeCents,
 }: {
   milestones: Milestone[];
   debtFreeMonth: YearMonth | null;
-  /** Final recurring freed payments, shown on the terminal node. */
-  cascadeCents: Cents;
 }): ReactElement {
   const reduced = useReducedMotion();
   const viewport = { once: true, margin: "-32px 0px" } as const;
+  // Rows inside a month don't repeat its label, and the finish line follows the same rule.
+  const finishMonth =
+    debtFreeMonth !== null && milestones.at(-1)?.month !== debtFreeMonth ? debtFreeMonth : null;
 
   return (
     <ol className="relative">
       {milestones.map((m, i) => {
-        const e = entryFor(m);
+        const e = entryFor(m, debtFreeMonth);
         const prev = milestones[i - 1];
         const showMonth = prev === undefined || prev.month !== m.month;
         return (
@@ -125,31 +128,41 @@ export function JourneyTimeline({
             transition={{ duration: 0.3, ease: "easeOut", delay: (i % 6) * 0.05 }}
             className="flex gap-3 pb-7"
           >
-            <span className="tnum w-20 shrink-0 text-right text-xs leading-5 text-muted-foreground">
+            <span className="tnum hidden w-20 shrink-0 text-right text-xs leading-5 text-muted-foreground sm:block">
               {showMonth ? monthLabel(m.month) : ""}
             </span>
             <span aria-hidden className="relative flex w-4 shrink-0 justify-center">
               <span className="absolute -bottom-7 top-4 w-px bg-border" />
               <span className={cn("mt-[5px] size-2.5 shrink-0 rounded-full", e.dot)} />
             </span>
-            <div className="flex min-w-0 flex-1 items-start gap-2">
-              <span className="mt-0.5 shrink-0">{e.icon}</span>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium leading-5">{e.title}</p>
-                {e.sub && <p className="mt-0.5 text-xs text-muted-foreground">{e.sub}</p>}
-              </div>
-              {e.chip && (
-                <span
-                  className={cn(
-                    "tnum mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium",
-                    e.chip.tone === "crit"
-                      ? "bg-status-crit/10 text-status-crit"
-                      : "bg-primary/10 text-primary",
-                  )}
-                >
-                  {e.chip.text}
-                </span>
+            <div className="min-w-0 flex-1">
+              {/* On a phone the month column would leave the text no room, so the month sits above. */}
+              {showMonth && (
+                <p className="tnum text-xs leading-5 text-muted-foreground sm:hidden">
+                  {monthLabel(m.month)}
+                </p>
               )}
+              <div className="flex items-start gap-2">
+                <span className="mt-0.5 shrink-0">{e.icon}</span>
+                <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5 sm:flex-row sm:gap-2">
+                  <div className="min-w-0 sm:flex-1">
+                    <p className="text-sm font-medium leading-5">{e.title}</p>
+                    {e.sub && <p className="mt-0.5 text-xs text-muted-foreground">{e.sub}</p>}
+                  </div>
+                  {e.chip && (
+                    <span
+                      className={cn(
+                        "tnum shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium sm:mt-0.5",
+                        e.chip.tone === "crit"
+                          ? "bg-status-crit/10 text-status-crit"
+                          : "bg-primary/10 text-primary",
+                      )}
+                    >
+                      {e.chip.text}
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
           </motion.li>
         );
@@ -161,8 +174,8 @@ export function JourneyTimeline({
         transition={{ duration: 0.3, ease: "easeOut" }}
         className="flex gap-3"
       >
-        <span className="tnum w-20 shrink-0 pt-1.5 text-right text-xs text-muted-foreground">
-          {debtFreeMonth ? monthLabel(debtFreeMonth) : ""}
+        <span className="tnum hidden w-20 shrink-0 pt-1.5 text-right text-xs text-muted-foreground sm:block">
+          {finishMonth ? monthLabel(finishMonth) : ""}
         </span>
         <span className="flex w-4 shrink-0 items-start justify-center">
           <span
@@ -177,17 +190,20 @@ export function JourneyTimeline({
           </span>
         </span>
         <div className="min-w-0 flex-1 pt-0.5">
+          {finishMonth && (
+            <p className="tnum text-xs text-muted-foreground sm:hidden">{monthLabel(finishMonth)}</p>
+          )}
           <p
             className={cn(
               "text-base font-semibold tracking-tight",
               debtFreeMonth && "text-primary",
             )}
           >
-            {debtFreeMonth ? "Debt-free" : "Not debt-free within this horizon"}
+            {debtFreeMonth ? "Card payoff" : "Cards still have a balance"}
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {debtFreeMonth
-              ? `Every card at zero — ${formatCents(cascadeCents)}/mo back in your pocket.`
+              ? "Projected balance on all cards is zero."
               : "Add extra monthly cash or raise a payment to bring the finish line into view."}
           </p>
         </div>

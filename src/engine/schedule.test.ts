@@ -390,6 +390,34 @@ describe("buildSchedule: days and extremes", () => {
 });
 
 describe("buildSchedule: unscheduled", () => {
+  it("flags an undated monthly payment after its one-off override has passed", () => {
+    const result = buildSchedule(
+      input({
+        items: [
+          item({ id: "Bill", nextDue: { date: "2026-01-10", amountCents: 150_00 } }),
+          item({ id: "Once", amountCents: 0, nextDue: { date: "2026-01-09", amountCents: 20_00 } }),
+        ],
+      }),
+    );
+    expect(result.events).toEqual([]);
+    expect(result.unscheduled).toEqual([
+      { itemId: "Bill", label: "Bill", kind: "expense", amountCents: 100_00, reason: "no-date" },
+    ]);
+  });
+
+  it("surfaces a pay-in-full balance even without a typical monthly estimate", () => {
+    const result = buildSchedule(
+      input({
+        items: [
+          item({ id: "Card", kind: "debt", amountCents: 0, payInFull: true, remainingCents: 75_00 }),
+        ],
+      }),
+    );
+    expect(result.unscheduled).toEqual([
+      { itemId: "Card", label: "Card", kind: "debt", amountCents: 75_00, reason: "no-date" },
+    ]);
+  });
+
   it("lists unschedulable items in input order with the right reason", () => {
     const result = buildSchedule(
       input({

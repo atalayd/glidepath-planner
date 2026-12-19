@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAppData } from "@/components/layout/app-shell";
 import { TagPicker } from "@/components/tags/tag-picker";
 import { Button } from "@/components/ui/button";
@@ -118,7 +118,7 @@ function LotSplitSummary({ draft }: { draft: Draft }) {
         <span className="tnum font-medium">{formatCents(balanceCents)}</span>
       </div>
       {over && (
-        <p className="text-destructive">Lots exceed the balance — lower a lot amount.</p>
+        <p className="text-destructive">The purchases add up to more than the balance. Lower one of them.</p>
       )}
     </div>
   );
@@ -157,40 +157,37 @@ function toDraft(debt: Debt): Draft {
   };
 }
 
-export function DebtSheet({
-  householdId,
-  owners,
-  paidFromOptions,
-  tags,
-  debt,
-  open,
-  onClose,
-}: {
+type DebtFormProps = {
   householdId: string;
   owners: string[];
-  paidFromOptions: string[];
   tags: Tag[];
   /** null = create */
   debt: Debt | null;
-  open: boolean;
   onClose: () => void;
-}) {
+};
+
+export function DebtSheet({ open, ...props }: DebtFormProps & { open: boolean }) {
+  return (
+    <Sheet open={open} onOpenChange={(next) => !next && props.onClose()}>
+      <SheetContent className="flex w-full flex-col gap-0 overflow-y-auto sm:max-w-md">
+        <DebtForm key={props.debt?.id} {...props} />
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function DebtForm({ householdId, owners, tags, debt, onClose }: DebtFormProps) {
   const { accounts } = useAppData();
   const payFromAccounts = accounts.filter(
     (a) => a.active && (a.type === "checking" || a.type === "savings"),
   );
-  const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [draft, setDraft] = useState<Draft>(() =>
+    debt ? toDraft(debt) : { ...EMPTY, owner: owners[0] ?? "" },
+  );
   const [error, setError] = useState<string | null>(null);
+  const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-
-  useEffect(() => {
-    if (open) {
-      setDraft(debt ? toDraft(debt) : EMPTY);
-      setError(null);
-      setConfirmDelete(false);
-    }
-  }, [open, debt]);
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
@@ -225,18 +222,26 @@ export function DebtSheet({
     const balanceCents = parseDollarsToCents(draft.balance || "0");
     const paymentCents = parseDollarsToCents(draft.payment || "0");
     const limitCents = draft.limit ? parseDollarsToCents(draft.limit) : 0;
-    if (!draft.name.trim()) return setError("Name is required");
-    if (!draft.owner.trim()) return setError("Owner is required");
-    if (balanceCents === null) return setError("Balance must be an amount like 1234.56");
-    if (paymentCents === null) return setError("Payment must be an amount like 125.00");
-    if (limitCents === null) return setError("Limit must be an amount like 10000");
+    setChecked(true);
+    const missing = [
+      !draft.name.trim() && { id: "debt-name", label: "a name" },
+      !draft.owner.trim() && { id: "debt-owner", label: "an owner" },
+    ].filter((m) => m !== false);
+    const firstMissing = missing[0];
+    if (firstMissing) {
+      document.getElementById(firstMissing.id)?.focus();
+      return setError(`Add ${missing.map((m) => m.label).join(" and ")}.`);
+    }
+    if (balanceCents === null) return setError("Balance must be a number like 1234.56.");
+    if (paymentCents === null) return setError("Payment must be a number like 125.00.");
+    if (limitCents === null) return setError("Credit limit must be a number like 10000.");
     const dueDay = draft.dueDay ? Number(draft.dueDay) : null;
     if (dueDay !== null && (!Number.isInteger(dueDay) || dueDay < 1 || dueDay > 31)) {
-      return setError("Due day must be 1–31");
+      return setError("Due day must be between 1 and 31.");
     }
     const apr = draft.apr.trim() ? Number(draft.apr) : null;
     if (apr !== null && (!Number.isFinite(apr) || apr < 0 || apr > 100)) {
-      return setError("APR must be a percentage between 0 and 100");
+      return setError("APR must be a percentage between 0 and 100.");
     }
     if (
       draft.kind === "loan" &&
@@ -244,26 +249,26 @@ export function DebtSheet({
       draft.endMonth &&
       draft.endMonth < draft.startMonth
     ) {
-      return setError("Last payment can't be before the first payment");
+      return setError("Last payment can't be before the first payment.");
     }
 
     const nextDueAmountCents = draft.nextDueAmount.trim()
       ? parseDollarsToCents(draft.nextDueAmount)
       : null;
     if (draft.nextDueAmount.trim() && nextDueAmountCents === null) {
-      return setError("Next payment amount must be an amount like 125.00");
+      return setError("Next payment amount must be a number like 125.00.");
     }
     if ((draft.nextDueDate === "") !== (nextDueAmountCents === null)) {
-      return setError("Enter both a date and an amount for the next payment, or clear both");
+      return setError("Enter both a date and an amount for the next payment, or clear both.");
     }
     if (draft.nextDueDate !== "" && !isValidIsoDate(draft.nextDueDate)) {
-      return setError("Next payment date isn't a valid date");
+      return setError("Next payment date isn't a valid date.");
     }
     const typicalStatementCents = draft.typicalStatement.trim()
       ? parseDollarsToCents(draft.typicalStatement)
       : null;
     if (draft.typicalStatement.trim() && typicalStatementCents === null) {
-      return setError("Typical statement must be an amount like 450.00");
+      return setError("Typical statement must be a number like 450.00.");
     }
 
     const lots: Lot[] = [];
@@ -271,9 +276,9 @@ export function DebtSheet({
       for (const lot of draft.lots) {
         const label = lot.label.trim();
         const principalCents = parseDollarsToCents(lot.principal);
-        if (!label) return setError("Every lot needs a label");
+        if (!label) return setError("Every lot needs a label.");
         if (principalCents === null) {
-          return setError(`Lot "${label}" needs a principal like 1234.56`);
+          return setError(`The principal for lot "${label}" must be a number like 1234.56.`);
         }
         lots.push({
           id: lot.id,
@@ -288,7 +293,7 @@ export function DebtSheet({
       const lotTotal = lots.reduce((s, l) => s + l.principalCents, 0);
       if (lotTotal > balanceCents) {
         return setError(
-          `Lot principals (${formatCents(lotTotal)}) exceed the card balance (${formatCents(balanceCents)})`,
+          `Lot principals (${formatCents(lotTotal)}) exceed the card balance (${formatCents(balanceCents)}).`,
         );
       }
     }
@@ -343,14 +348,13 @@ export function DebtSheet({
   };
 
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
-      <SheetContent className="flex w-full flex-col gap-0 overflow-y-auto sm:max-w-md">
+    <>
         <SheetHeader>
           <SheetTitle>{debt ? `Edit ${debt.name}` : "Add debt"}</SheetTitle>
           <SheetDescription>
             {draft.kind === "card"
-              ? "A credit card in the payoff waterfall."
-              : "A fixed liability (mortgage, auto, loan) — treated as a monthly expense."}
+              ? "A credit card for the plan to pay off."
+              : "A fixed liability such as a mortgage or car loan. It counts as a monthly expense."}
           </SheetDescription>
         </SheetHeader>
 
@@ -379,6 +383,7 @@ export function DebtSheet({
             <Label htmlFor="debt-name">Name</Label>
             <Input
               id="debt-name"
+              aria-invalid={checked && !draft.name.trim()}
               value={draft.name}
               onChange={(e) => set("name", e.target.value)}
               placeholder="Store card"
@@ -389,6 +394,7 @@ export function DebtSheet({
             <Label htmlFor="debt-owner">Owner</Label>
             <Input
               id="debt-owner"
+              aria-invalid={checked && !draft.owner.trim()}
               value={draft.owner}
               onChange={(e) => set("owner", e.target.value)}
               placeholder="Your name"
@@ -426,7 +432,7 @@ export function DebtSheet({
 
           {draft.kind === "loan" && (
             <>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div className="grid gap-1.5">
                   <Label htmlFor="debt-loan-start">First payment</Label>
                   <Input
@@ -457,7 +463,7 @@ export function DebtSheet({
                   placeholder="11.9"
                 />
                 <p className="text-xs text-muted-foreground">
-                  Tracked for refinancing decisions — the forecast itself stays payment-based.
+                  Kept for refinancing decisions. The forecast itself uses payments only.
                 </p>
               </div>
             </>
@@ -475,7 +481,7 @@ export function DebtSheet({
                   placeholder="10000"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div className="grid gap-1.5">
                   <Label htmlFor="debt-promo-start">0% started</Label>
                   <Input
@@ -522,7 +528,7 @@ export function DebtSheet({
                         <X className="size-4" />
                       </button>
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid gap-2 sm:grid-cols-2">
                       <div className="grid gap-1">
                         <span className="text-[11px] text-muted-foreground">Amount $</span>
                         <Input
@@ -575,7 +581,7 @@ export function DebtSheet({
             </>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor="debt-due">Due day</Label>
               <Input
@@ -587,42 +593,26 @@ export function DebtSheet({
               />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="debt-paidfrom">Paid from</Label>
-              <Input
-                id="debt-paidfrom"
-                value={draft.paidFrom}
-                onChange={(e) => set("paidFrom", e.target.value)}
-                placeholder="my · joint · any account name"
-                list="debt-paidfrom-options"
-              />
-              <datalist id="debt-paidfrom-options">
-                {paidFromOptions.map((o) => (
-                  <option key={o} value={o} />
+              <Label htmlFor="debt-payfrom-account">Paid from</Label>
+              <select
+                id="debt-payfrom-account"
+                value={draft.payFromAccountId}
+                onChange={(e) => set("payFromAccountId", e.target.value)}
+                className={SELECT_CLASS}
+              >
+                <option value="">Not set</option>
+                {payFromAccounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
                 ))}
-              </datalist>
+              </select>
             </div>
           </div>
 
           <div className="grid gap-1.5">
-            <Label htmlFor="debt-payfrom-account">Account it&apos;s paid from</Label>
-            <select
-              id="debt-payfrom-account"
-              value={draft.payFromAccountId}
-              onChange={(e) => set("payFromAccountId", e.target.value)}
-              className={SELECT_CLASS}
-            >
-              <option value="">Not set</option>
-              {payFromAccounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="grid gap-1.5">
             <Label>Next payment (optional)</Label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Input
                 aria-label="Next payment date"
                 type="date"
@@ -671,10 +661,14 @@ export function DebtSheet({
             />
           </div>
 
-          {error && <p className="text-sm text-destructive">{error}</p>}
         </div>
 
         <SheetFooter>
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
           {debt && (
             <Button
               variant="destructive"
@@ -706,7 +700,6 @@ export function DebtSheet({
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </SheetContent>
-    </Sheet>
+    </>
   );
 }

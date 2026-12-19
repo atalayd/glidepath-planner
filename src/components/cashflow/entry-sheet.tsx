@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAppData } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,78 +32,70 @@ export type Entry =
   | { type: "income"; item: Income | null }
   | { type: "expense"; item: Expense | null };
 
-export function EntrySheet({
-  householdId,
-  categories,
-  paidFromOptions,
-  entry,
-  open,
-  onClose,
-}: {
+type EntryFormProps = {
   householdId: string;
   categories: string[];
-  paidFromOptions: string[];
   entry: Entry;
-  open: boolean;
   onClose: () => void;
-}) {
+};
+
+export function EntrySheet({ open, ...props }: EntryFormProps & { open: boolean }) {
+  return (
+    <Sheet open={open} onOpenChange={(next) => !next && props.onClose()}>
+      <SheetContent className="flex w-full flex-col gap-0 sm:max-w-md">
+        <EntryForm key={`${props.entry.type}-${props.entry.item?.id ?? "new"}`} {...props} />
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+/** Select value for an expense charged to a credit card; stored as paidFrom "card". */
+const ON_CARD = "__card";
+
+function EntryForm({ householdId, categories, entry, onClose }: EntryFormProps) {
   const { accounts } = useAppData();
   const cashAccounts = accounts.filter(
     (a) => a.active && (a.type === "checking" || a.type === "savings"),
   );
   const isExpense = entry.type === "expense";
   const item = entry.item;
-  const [name, setName] = useState("");
-  const [amount, setAmount] = useState("");
-  const [category, setCategory] = useState("other");
-  const [paidFrom, setPaidFrom] = useState("");
-  const [dueDay, setDueDay] = useState("");
-  const [accountId, setAccountId] = useState("");
-  const [nextDate, setNextDate] = useState("");
-  const [nextAmount, setNextAmount] = useState("");
+  const nextDue = item && "nextDue" in item ? item.nextDue : null;
+  const [name, setName] = useState(item?.name ?? "");
+  const [amount, setAmount] = useState(item ? (item.amountCents / 100).toFixed(2) : "");
+  const [category, setCategory] = useState(isExpense ? entry.item?.category ?? "other" : "other");
+  const savedPaidFrom = isExpense ? (entry.item?.paidFrom ?? null) : null;
+  const [dueDay, setDueDay] = useState(item?.dueDay?.toString() ?? "");
+  const [accountId, setAccountId] = useState(
+    savedPaidFrom === "card"
+      ? ON_CARD
+      : ((isExpense ? entry.item?.payFromAccountId : entry.item?.depositAccountId) ?? ""),
+  );
+  const [nextDate, setNextDate] = useState(nextDue?.date ?? "");
+  const [nextAmount, setNextAmount] = useState(nextDue ? (nextDue.amountCents / 100).toFixed(2) : "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    setName(item?.name ?? "");
-    setAmount(item ? (item.amountCents / 100).toFixed(2) : "");
-    setCategory(item && "category" in item ? item.category : "other");
-    setPaidFrom(item && "paidFrom" in item ? (item.paidFrom ?? "") : "");
-    setDueDay(item?.dueDay?.toString() ?? "");
-    setAccountId(
-      (entry.type === "income"
-        ? entry.item?.depositAccountId
-        : entry.item?.payFromAccountId) ?? "",
-    );
-    const nextDue = item && "nextDue" in item ? item.nextDue : null;
-    setNextDate(nextDue?.date ?? "");
-    setNextAmount(nextDue ? (nextDue.amountCents / 100).toFixed(2) : "");
-    setError(null);
-    setConfirmDelete(false);
-  }, [open, item]);
 
   const collection = isExpense ? ("expenses" as const) : ("incomes" as const);
 
   const submit = async () => {
     const amountCents = parseDollarsToCents(amount || "");
-    if (!name.trim()) return setError("Name is required");
-    if (amountCents === null) return setError("Amount must look like 1234.56");
+    if (!name.trim()) return setError("Add a name.");
+    if (amountCents === null) return setError("Amount must be a number like 1234.56.");
     const due = dueDay ? Number(dueDay) : null;
     if (due !== null && (!Number.isInteger(due) || due < 1 || due > 31)) {
-      return setError("Due day must be 1–31");
+      return setError("Due day must be between 1 and 31.");
     }
     const nextAmountCents = nextAmount.trim() ? parseDollarsToCents(nextAmount) : null;
     if (nextAmount.trim() && nextAmountCents === null) {
-      return setError("Next deposit amount must look like 1234.56");
+      return setError("Next deposit amount must be a number like 1234.56.");
     }
     if (!isExpense) {
       if ((nextDate === "") !== (nextAmountCents === null)) {
-        return setError("Enter both a date and an amount for the next deposit, or clear both");
+        return setError("Enter both a date and an amount for the next deposit, or clear both.");
       }
       if (nextDate !== "" && !isValidIsoDate(nextDate)) {
-        return setError("Next deposit date isn't a valid date");
+        return setError("Next deposit date isn't a valid date.");
       }
     }
     setBusy(true);
@@ -113,9 +105,15 @@ export function EntrySheet({
           name: name.trim(),
           amountCents,
           category: category.trim().toLowerCase() || "other",
-          paidFrom: paidFrom.trim() ? paidFrom.trim() : null,
+          // A label imported from a sheet ("joint") is kept unless the expense moves on or off a card.
+          paidFrom:
+            accountId === ON_CARD
+              ? "card"
+              : savedPaidFrom === "card"
+                ? null
+                : savedPaidFrom,
           dueDay: due,
-          payFromAccountId: accountId || null,
+          payFromAccountId: accountId === ON_CARD ? null : accountId || null,
         }
       : {
           name: name.trim(),
@@ -150,8 +148,7 @@ export function EntrySheet({
   };
 
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
-      <SheetContent className="flex w-full flex-col gap-0 sm:max-w-md">
+    <>
         <SheetHeader>
           <SheetTitle>
             {item ? `Edit ${item.name}` : isExpense ? "Add expense" : "Add income"}
@@ -197,25 +194,6 @@ export function EntrySheet({
                   ))}
                 </datalist>
               </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="entry-paidfrom">Paid from</Label>
-                <Input
-                  id="entry-paidfrom"
-                  value={paidFrom}
-                  onChange={(e) => setPaidFrom(e.target.value)}
-                  placeholder="my · joint · any account name"
-                  list="entry-paidfrom-options"
-                />
-                <datalist id="entry-paidfrom-options">
-                  {paidFromOptions.map((o) => (
-                    <option key={o} value={o} />
-                  ))}
-                </datalist>
-                <p className="text-xs text-muted-foreground">
-                  Type &quot;card&quot; for expenses charged to a credit card — they&apos;re
-                  excluded from cash flow so nothing is double-counted.
-                </p>
-              </div>
             </>
           )}
           <div className="grid gap-1.5">
@@ -229,9 +207,7 @@ export function EntrySheet({
             />
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor="entry-account">
-              {isExpense ? "Account it's paid from" : "Deposited to"}
-            </Label>
+            <Label htmlFor="entry-account">{isExpense ? "Paid from" : "Deposited to"}</Label>
             <select
               id="entry-account"
               value={accountId}
@@ -244,12 +220,19 @@ export function EntrySheet({
                   {a.name}
                 </option>
               ))}
+              {isExpense && <option value={ON_CARD}>A credit card</option>}
             </select>
+            {isExpense && (
+              <p className="text-xs text-muted-foreground">
+                Expenses charged to a credit card are left out of cash flow, because the card
+                payment already covers them.
+              </p>
+            )}
           </div>
           {!isExpense && (
             <div className="grid gap-1.5">
               <Label>Next deposit (optional)</Label>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <Input
                   aria-label="Next deposit date"
                   type="date"
@@ -298,7 +281,6 @@ export function EntrySheet({
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </SheetContent>
-    </Sheet>
+    </>
   );
 }

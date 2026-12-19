@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -47,57 +47,49 @@ const TYPE_OPTIONS: [AccountType, string][] = [
   ["other", "Other"],
 ];
 
-export function AccountSheet({
-  householdId,
-  owners,
-  account,
-  open,
-  onClose,
-}: {
+type AccountFormProps = {
   householdId: string;
   owners: string[];
   /** null = create */
   account: Account | null;
-  open: boolean;
   onClose: () => void;
-}): ReactElement {
-  const [name, setName] = useState("");
-  const [type, setType] = useState<AccountType>("checking");
-  const [owner, setOwner] = useState("");
-  const [balance, setBalance] = useState("");
-  const [balanceAsOf, setBalanceAsOf] = useState("");
+};
+
+export function AccountSheet({ open, ...props }: AccountFormProps & { open: boolean }): ReactElement {
+  return (
+    <Sheet open={open} onOpenChange={(next) => !next && props.onClose()}>
+      <SheetContent className="flex w-full flex-col gap-0 sm:max-w-md">
+        <AccountForm key={props.account?.id} {...props} />
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function AccountForm({ householdId, owners, account, onClose }: AccountFormProps): ReactElement {
+  const [name, setName] = useState(account?.name ?? "");
+  const [type, setType] = useState<AccountType>(account?.type ?? "checking");
+  const [owner, setOwner] = useState(account?.owner ?? owners[0] ?? "");
+  const [balance, setBalance] = useState(account ? (account.balanceCents / 100).toFixed(2) : "");
+  const [balanceAsOf, setBalanceAsOf] = useState(() => account?.balanceAsOf ?? currentIsoDate());
   const [asOfTouched, setAsOfTouched] = useState(false);
-  const [active, setActive] = useState(true);
+  const [active, setActive] = useState(account?.active ?? true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    setName(account?.name ?? "");
-    setType(account?.type ?? "checking");
-    setOwner(account?.owner ?? "");
-    setBalance(account ? (account.balanceCents / 100).toFixed(2) : "");
-    setBalanceAsOf(account?.balanceAsOf ?? currentIsoDate());
-    setAsOfTouched(false);
-    setActive(account?.active ?? true);
-    setError(null);
-    setConfirmDelete(false);
-  }, [open, account]);
 
   const isLiability = type === "credit" || type === "loan";
 
   const submit = async (): Promise<void> => {
     const balanceCents = parseSignedDollarsToCents(balance || "0");
     const today = currentIsoDate();
-    if (!name.trim()) return setError("Name is required");
-    if (!owner.trim()) return setError("Owner is required");
-    if (balanceCents === null) return setError("Balance must look like 1234.56 or -123.45");
+    const missing = [!name.trim() && "a name", !owner.trim() && "an owner"].filter(Boolean);
+    if (missing.length) return setError(`Add ${missing.join(" and ")}.`);
+    if (balanceCents === null) return setError("Balance must be a number like 1234.56 or -123.45.");
     const balanceChanged = account !== null && balanceCents !== account.balanceCents;
     const asOf =
       balanceChanged && !asOfTouched ? today : balanceAsOf || today;
-    if (!isValidIsoDate(asOf)) return setError("Balance as-of date isn't a valid date");
-    if (asOf > today) return setError("Balance as-of date can't be in the future");
+    if (!isValidIsoDate(asOf)) return setError("Balance as-of date isn't a valid date.");
+    if (asOf > today) return setError("Balance as-of date can't be in the future.");
     setBusy(true);
     setError(null);
     try {
@@ -142,14 +134,13 @@ export function AccountSheet({
   };
 
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
-      <SheetContent className="flex w-full flex-col gap-0 sm:max-w-md">
+    <>
         <SheetHeader>
           <SheetTitle>{account ? `Edit ${account.name}` : "Add account"}</SheetTitle>
           <SheetDescription>
             {isLiability
-              ? "A balance you owe — counted against your net worth."
-              : "Something you own — counted toward your net worth."}
+              ? "A balance you owe. It counts against your net worth."
+              : "Something you own. It counts toward your net worth."}
           </SheetDescription>
         </SheetHeader>
 
@@ -275,7 +266,6 @@ export function AccountSheet({
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </SheetContent>
-    </Sheet>
+    </>
   );
 }

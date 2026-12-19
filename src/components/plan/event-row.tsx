@@ -40,12 +40,12 @@ function ImpactLine({
   const withoutMonth = without.debtFreeMonth;
   if (withMonth !== null && withoutMonth !== null) {
     const delta = monthsBetween(withoutMonth, withMonth);
-    if (delta > 0) parts.push({ text: `debt-free ${delta} mo later`, tone: "crit" });
-    if (delta < 0) parts.push({ text: `debt-free ${-delta} mo sooner`, tone: "good" });
+    if (delta > 0) parts.push({ text: `card payoff ${delta} mo later`, tone: "crit" });
+    if (delta < 0) parts.push({ text: `card payoff ${-delta} mo sooner`, tone: "good" });
   } else if (withMonth === null && withoutMonth !== null) {
-    parts.push({ text: "debt-free pushed beyond horizon", tone: "crit" });
+    parts.push({ text: "card payoff pushed beyond horizon", tone: "crit" });
   } else if (withMonth !== null && withoutMonth === null) {
-    parts.push({ text: "debt-free now within horizon", tone: "good" });
+    parts.push({ text: "card payoff now within horizon", tone: "good" });
   }
   const missDelta = missCount(result) - missCount(without);
   if (missDelta > 0) {
@@ -119,7 +119,7 @@ export function EventRow({
         <Icon className="size-4 shrink-0 text-muted-foreground" />
         <div className="min-w-0 flex-1 space-y-0.5">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <p className="truncate text-sm font-medium">{event.label}</p>
+            <p className="break-words text-sm font-medium">{event.label}</p>
             {eventTags.map((tag) => (
               <TagChip key={tag.id} tag={tag} />
             ))}
@@ -137,7 +137,7 @@ export function EventRow({
           {event.enabled ? (
             <ImpactLine event={event} plan={plan} result={result} />
           ) : (
-            <p className="text-xs text-muted-foreground">Off — not in the forecast</p>
+            <p className="text-xs text-muted-foreground">Off, not in the forecast</p>
           )}
         </div>
         <p className="tnum shrink-0 text-sm font-semibold">{amount}</p>

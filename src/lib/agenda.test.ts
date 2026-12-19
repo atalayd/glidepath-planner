@@ -118,6 +118,15 @@ describe("buildAgenda buckets", () => {
     ]);
     expect([agenda.inCents, agenda.outCents]).toEqual([1_000_00, 350_00]);
   });
+
+  it("reports a week with only income as zero out, never negative zero", () => {
+    const agenda = buildAgenda(
+      result([event({ date: "2026-12-06", kind: "income", cents: 1_000_00 })]),
+      TODAY,
+      ALL,
+    );
+    expect(Object.is(agenda.groups[0]?.outCents, 0)).toBe(true);
+  });
 });
 
 describe("buildAgenda row order", () => {

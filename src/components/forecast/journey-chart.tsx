@@ -25,6 +25,14 @@ type ChartNote = { text: string; crit: boolean };
 
 /** Only the first payoffs get on-curve name labels; later ones live in the tooltip. */
 const LABELED_PAYOFFS = 6;
+const MAX_LABEL_CHARS = 20;
+
+/** Card names for a payoff dot; a long list becomes a count so it can't run into the next dot. */
+function payoffLabel(names: string[]): string {
+  const joined = names.join(", ");
+  if (joined.length <= MAX_LABEL_CHARS) return joined;
+  return names.length > 1 ? `${names.length} cards paid off` : `${joined.slice(0, MAX_LABEL_CHARS - 1)}…`;
+}
 
 function renderDiamond(props: { cx?: number; cy?: number }): ReactElement<SVGElement> {
   const { cx, cy } = props;
@@ -73,7 +81,7 @@ export function JourneyChart({
     return (
       <div className="flex h-72 items-center justify-center text-center">
         <p className="text-sm text-muted-foreground">
-          No balance to glide down — you&apos;re already at zero.
+          No balance left. You&apos;re already at zero.
         </p>
       </div>
     );
@@ -181,7 +189,7 @@ export function JourneyChart({
               stroke="var(--muted-foreground)"
               strokeDasharray="3 3"
               label={{
-                value: "debt-free",
+                value: "cards paid off",
                 fill: "var(--muted-foreground)",
                 fontSize: 11,
                 position: "insideTopRight",
@@ -197,10 +205,11 @@ export function JourneyChart({
               fill="var(--primary)"
               stroke="var(--card)"
               strokeWidth={2}
-              {...(i < LABELED_PAYOFFS
+              {...(i < LABELED_PAYOFFS && g.month !== rows.at(-1)?.month
                 ? {
                     label: {
-                      value: g.names.join(", "),
+                      value: payoffLabel(g.names),
+                      className: "hidden sm:block",
                       position: "top" as const,
                       offset: 10,
                       fill: "var(--foreground)",

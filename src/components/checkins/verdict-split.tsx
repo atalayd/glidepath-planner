@@ -92,9 +92,9 @@ export function VerdictSplit({
           ))}
         </ul>
       </div>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {VERDICTS.map((v) => (
-          <div key={v} className="rounded-xl border p-3">
+          <div key={v} className="min-w-0 rounded-xl border p-3">
             <h3 className="flex items-center gap-2 text-sm font-medium">
               <span aria-hidden className="size-2.5 rounded-[3px]" style={{ background: VERDICT_COLOR[v] }} />
               {VERDICT_LABEL[v]}

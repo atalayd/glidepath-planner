@@ -37,7 +37,7 @@ export function buildAiContext(
     monthlyLoanPayments: dollars(loansNowCents),
     strategy: plan.strategy,
     extraMonthly: dollars(plan.extraMonthlyCents ?? 0),
-    debtFreeMonth: result.debtFreeMonth,
+    cardPayoffMonth: result.debtFreeMonth,
     householdNotes: household.aiNotes ?? null,
     loans: loans.map((l) => ({
       name: l.name,

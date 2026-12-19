@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { EVENT_KINDS, EVENT_KIND_ORDER, type EventKind } from "@/components/plan/event-kind";
 import { TagPicker } from "@/components/tags/tag-picker";
 import { Button } from "@/components/ui/button";
@@ -29,7 +29,7 @@ import type { Debt, PlannedEvent, Tag } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
 
 const KIND_HELP: Record<EventKind, string> = {
-  purchase: "A future purchase on one of your cards — its own 0% window if financed.",
+  purchase: "A future purchase on one of your cards, with its own 0% window if financed.",
   "new-card": "A 0% card you plan to open, with the payment you'll commit to it.",
   "new-loan": "A fixed-term loan; the amortized payment joins your monthly expenses.",
   "extra-payment": "A one-time lump toward debt (bonus, tax refund…).",
@@ -37,55 +37,44 @@ const KIND_HELP: Record<EventKind, string> = {
   "expense-change": "A lasting change to monthly expenses from a given month.",
 };
 
-export function EventSheet({
-  householdId,
-  tags,
-  debts,
-  event,
-  open,
-  onClose,
-}: {
+type EventFormProps = {
   householdId: string;
   tags: Tag[];
   debts: Debt[];
   /** null = create */
   event: PlannedEvent | null;
-  open: boolean;
   onClose: () => void;
-}) {
-  const [kind, setKind] = useState<EventKind>("purchase");
-  const [label, setLabel] = useState("");
-  const [amount, setAmount] = useState("");
-  const [month, setMonth] = useState("");
-  const [targetDebtId, setTargetDebtId] = useState("");
-  const [promoMonths, setPromoMonths] = useState("");
-  const [payment, setPayment] = useState("");
-  const [termMonths, setTermMonths] = useState("");
-  const [aprPct, setAprPct] = useState("");
-  const [decrease, setDecrease] = useState(false);
-  const [tagIds, setTagIds] = useState<string[]>([]);
+};
+
+export function EventSheet({ open, ...props }: EventFormProps & { open: boolean }) {
+  return (
+    <Sheet open={open} onOpenChange={(next) => !next && props.onClose()}>
+      <SheetContent className="flex w-full flex-col gap-0 overflow-y-auto sm:max-w-md">
+        <EventForm key={props.event?.id} {...props} />
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function EventForm({ householdId, tags, debts, event, onClose }: EventFormProps) {
+  const [kind, setKind] = useState<EventKind>(event?.kind ?? "purchase");
+  const [label, setLabel] = useState(event?.label ?? "");
+  const [amount, setAmount] = useState(event ? (Math.abs(event.amountCents) / 100).toFixed(2) : "");
+  const [month, setMonth] = useState(() => event?.startMonth ?? currentYearMonth());
+  const [targetDebtId, setTargetDebtId] = useState(event?.targetDebtId ?? "");
+  const [promoMonths, setPromoMonths] = useState(event?.promoMonths?.toString() ?? "");
+  const [payment, setPayment] = useState(
+    event?.paymentCents ? (event.paymentCents / 100).toFixed(2) : "",
+  );
+  const [termMonths, setTermMonths] = useState(event?.termMonths?.toString() ?? "");
+  const [aprPct, setAprPct] = useState(event?.aprBps != null ? (event.aprBps / 100).toString() : "");
+  const [decrease, setDecrease] = useState((event?.amountCents ?? 0) < 0);
+  const [tagIds, setTagIds] = useState<string[]>(event?.tagIds ?? []);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const cards = debts.filter((d) => d.kind === "card" && d.active);
-
-  useEffect(() => {
-    if (!open) return;
-    setKind(event?.kind ?? "purchase");
-    setLabel(event?.label ?? "");
-    setAmount(event ? (Math.abs(event.amountCents) / 100).toFixed(2) : "");
-    setMonth(event?.startMonth ?? currentYearMonth());
-    setTargetDebtId(event?.targetDebtId ?? "");
-    setPromoMonths(event?.promoMonths?.toString() ?? "");
-    setPayment(event?.paymentCents ? (event.paymentCents / 100).toFixed(2) : "");
-    setTermMonths(event?.termMonths?.toString() ?? "");
-    setAprPct(event?.aprBps !== null && event ? (event.aprBps / 100).toString() : "");
-    setDecrease((event?.amountCents ?? 0) < 0);
-    setTagIds(event?.tagIds ?? []);
-    setError(null);
-    setConfirmDelete(false);
-  }, [open, event]);
 
   const isChange = kind === "income-change" || kind === "expense-change";
   const parsedAmount = parseDollarsToCents(amount || "");
@@ -102,25 +91,25 @@ export function EventSheet({
       : null;
 
   const submit = async () => {
-    if (!label.trim()) return setError("Give it a name");
-    if (parsedAmount === null) return setError("Amount must look like 1234.56");
-    if (!/^\d{4}-\d{2}$/.test(month)) return setError("Pick a month");
-    if (kind === "purchase" && !targetDebtId) return setError("Pick the card it lands on");
+    if (!label.trim()) return setError("Add a name.");
+    if (parsedAmount === null) return setError("Amount must be a number like 1234.56.");
+    if (!/^\d{4}-\d{2}$/.test(month)) return setError("Pick a month.");
+    if (kind === "purchase" && !targetDebtId) return setError("Pick the card it lands on.");
     const promo = promoMonths ? Number(promoMonths) : null;
     if (promo !== null && (!Number.isInteger(promo) || promo < 1)) {
-      return setError("Promo months must be a whole number");
+      return setError("0% months must be a whole number.");
     }
     if (kind === "new-loan") {
       if (parsedTerm === null || !Number.isInteger(parsedTerm) || parsedTerm < 1) {
-        return setError("Term months must be a whole number");
+        return setError("Term months must be a whole number.");
       }
       if (!Number.isFinite(parsedAprBps) || parsedAprBps < 0) {
-        return setError("APR must be a percentage like 7.99");
+        return setError("APR must be a percentage like 7.99.");
       }
     }
     const parsedPayment = payment ? parseDollarsToCents(payment) : null;
     if (kind === "new-card" && payment && parsedPayment === null) {
-      return setError("Payment must look like 125.00");
+      return setError("Payment must be a number like 125.00.");
     }
 
     setBusy(true);
@@ -161,8 +150,7 @@ export function EventSheet({
   };
 
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
-      <SheetContent className="flex w-full flex-col gap-0 overflow-y-auto sm:max-w-md">
+    <>
         <SheetHeader>
           <SheetTitle>{event ? `Edit ${event.label}` : "Plan something"}</SheetTitle>
           <SheetDescription>{KIND_HELP[kind]}</SheetDescription>
@@ -201,7 +189,7 @@ export function EventSheet({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor="ev-amount">
                 {isChange ? "Monthly change $" : "Amount $"}
@@ -268,7 +256,7 @@ export function EventSheet({
           )}
 
           {(kind === "purchase" || kind === "new-card") && (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label htmlFor="ev-promo">0% months</Label>
                 <Input
@@ -367,7 +355,6 @@ export function EventSheet({
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </SheetContent>
-    </Sheet>
+    </>
   );
 }

@@ -16,6 +16,7 @@ import {
 import { ChartSwitcher, useChartChoice } from "@/components/charts/chart-switcher";
 import { formatCents, formatCentsWhole } from "@/lib/money";
 import type { Snapshot } from "@/lib/schemas";
+import { useDrawIn } from "@/components/charts/use-draw-in";
 
 type Point = { day: string; nw: number; assets: number; debts: number };
 
@@ -60,6 +61,7 @@ export function NetWorthChart({
   snapshots: Snapshot[];
   currentCents: number;
 }): ReactElement {
+  const drawIn = useDrawIn();
   const [choice, setChoice] = useChartChoice("networth-viz", "networth");
   const view = choice === "split" ? "split" : "networth";
 
@@ -79,7 +81,7 @@ export function NetWorthChart({
           {formatCentsWhole(currentCents)}
         </p>
         <p className="text-sm text-muted-foreground">
-          Snapshots build up daily as you visit — the trend appears after a couple of days.
+          Glidepath saves one snapshot a day when you visit. The trend shows after a couple of days.
         </p>
       </div>
     );
@@ -103,6 +105,7 @@ export function NetWorthChart({
                 tickLine={false}
                 interval="preserveStartEnd"
                 minTickGap={48}
+                tickMargin={8}
               />
               <YAxis
                 tickFormatter={(v: number) => formatCentsWhole(v * 100)}
@@ -134,7 +137,7 @@ export function NetWorthChart({
                 strokeWidth={2}
                 fill="var(--primary)"
                 fillOpacity={0.12}
-                isAnimationActive={false}
+                {...drawIn}
               />
             </AreaChart>
           ) : (
@@ -148,6 +151,7 @@ export function NetWorthChart({
                 tickLine={false}
                 interval="preserveStartEnd"
                 minTickGap={48}
+                tickMargin={8}
               />
               <YAxis
                 tickFormatter={(v: number) => formatCentsWhole(v * 100)}
@@ -193,7 +197,7 @@ export function NetWorthChart({
                   stroke={s.color}
                   strokeWidth={2}
                   dot={false}
-                  isAnimationActive={false}
+                  {...drawIn}
                 />
               ))}
             </LineChart>

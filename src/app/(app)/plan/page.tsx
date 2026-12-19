@@ -6,12 +6,13 @@ import { EventRow, missCount } from "@/components/plan/event-row";
 import { EventSheet } from "@/components/plan/event-sheet";
 import { useAppData } from "@/components/layout/app-shell";
 import { StatTile } from "@/components/stat-tile";
+import { AnimatedMonth } from "@/components/ui/animated-number";
 import { TagChip } from "@/components/tags/tag-chip";
 import { Button } from "@/components/ui/button";
 import { useForecast } from "@/hooks/useForecast";
-import { simulate } from "@/engine";
+import { simulate, type ForecastResult } from "@/engine";
 import { updateItem } from "@/lib/db";
-import { monthLabel, monthsBetween } from "@/lib/format";
+import { monthsBetween } from "@/lib/format";
 import { formatCents } from "@/lib/money";
 import type { PlannedEvent } from "@/lib/schemas";
 
@@ -51,12 +52,14 @@ export default function PlanPage() {
       .sort((a, b) => b.cents - a.cents);
   }, [planned, debts, tags]);
 
+  // The engine calls a plan with no card balance paid off in its first month; show no date for that.
+  const hasCardDebt = (r: ForecastResult): boolean => r.months.some((m) => m.paymentsCents > 0);
+  const withPlanMonth = hasCardDebt(result) ? result.debtFreeMonth : null;
+  const withoutMonth = hasCardDebt(withoutEvents) ? withoutEvents.debtFreeMonth : null;
   const planMisses = missCount(result);
   const baseMisses = missCount(withoutEvents);
   const deltaMonths =
-    result.debtFreeMonth && withoutEvents.debtFreeMonth
-      ? monthsBetween(withoutEvents.debtFreeMonth, result.debtFreeMonth)
-      : 0;
+    withPlanMonth && withoutMonth ? monthsBetween(withoutMonth, withPlanMonth) : 0;
 
   const edit = (event: PlannedEvent | null) => {
     setEditing(event);
@@ -69,7 +72,7 @@ export default function PlanPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Plan</h1>
           <p className="text-sm text-muted-foreground">
-            Try a purchase, a new card, a loan — see the impact before it happens.
+            Try a purchase, a new card or a loan and see the effect before it happens.
           </p>
         </div>
         <Button onClick={() => edit(null)}>
@@ -79,18 +82,20 @@ export default function PlanPage() {
 
       <div className="grid gap-3 sm:grid-cols-3">
         <StatTile
-          label="Debt-free with plan"
-          value={result.debtFreeMonth ? monthLabel(result.debtFreeMonth) : "—"}
+          label="Card payoff with plan"
+          value={withPlanMonth ? <AnimatedMonth month={withPlanMonth} /> : "—"}
           hint={
-            deltaMonths !== 0
-              ? `${Math.abs(deltaMonths)} mo ${deltaMonths > 0 ? "later" : "sooner"} than without`
-              : "same as without planned events"
+            !hasCardDebt(result)
+              ? "no card balances to pay off"
+              : deltaMonths !== 0
+                ? `${Math.abs(deltaMonths)} mo ${deltaMonths > 0 ? "later" : "sooner"} than without`
+                : "same as without planned events"
           }
           hero
         />
         <StatTile
           label="Without planned events"
-          value={withoutEvents.debtFreeMonth ? monthLabel(withoutEvents.debtFreeMonth) : "—"}
+          value={withoutMonth ? <AnimatedMonth month={withoutMonth} /> : "—"}
         />
         <StatTile
           label="0% windows missed"
@@ -104,7 +109,7 @@ export default function PlanPage() {
           <Target className="size-8 text-primary" />
           <p className="text-sm text-muted-foreground">
             Nothing planned yet. Add that AC unit, the renovation financing, or a
-            loan you&apos;re considering — and see what it does to your debt-free date.
+            loan you&apos;re considering, and see what it does to your card payoff date.
           </p>
           <Button variant="outline" onClick={() => edit(null)}>
             Plan something
@@ -132,7 +137,7 @@ export default function PlanPage() {
         <section className="rounded-2xl border bg-card p-5">
           <h2 className="mb-1 font-medium">Projects</h2>
           <p className="mb-3 text-xs text-muted-foreground">
-            what each tag really costs — across cards, lots, and planned events
+            what each tag costs across cards, purchases and planned events
           </p>
           <ul className="space-y-1.5">
             {projects.map(({ tag, cents, count }) => (

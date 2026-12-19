@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { demoMode } from "@/lib/firebase";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { signInWithGoogle, useAuth } from "@/hooks/useAuth";
@@ -22,8 +23,8 @@ export default function LoginPage() {
     try {
       await signInWithGoogle();
       router.replace("/");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Sign-in failed");
+    } catch {
+      setError("Sign-in failed. Allow pop-ups and try again.");
       setBusy(false);
     }
   };
@@ -34,18 +35,21 @@ export default function LoginPage() {
         <Logo className="size-14" />
         <h1 className="text-4xl font-semibold tracking-tight">Glidepath</h1>
         <p className="max-w-sm text-balance text-muted-foreground">
-          Your glide path to debt-free. Track every 0% APR window, watch freed-up
-          payments cascade, and know your debt-free date.
+          Track your cash flow, check 0% APR deadlines and see when you could pay off your cards.
         </p>
       </div>
       <div className="flex w-full max-w-sm flex-col items-center gap-3 rounded-2xl border bg-card p-8 shadow-sm">
-        <Button size="lg" className="w-full" onClick={handleSignIn} disabled={busy}>
-          {busy ? "Signing in…" : "Continue with Google"}
-        </Button>
-        {error && <p className="text-sm text-destructive">{error}</p>}
-        <p className="text-xs text-muted-foreground">
-          Private to your Google account. Your data lives in your own Firestore space.
-        </p>
+        {demoMode ? <p role="status">Opening the sample household…</p> : (
+          <>
+            <Button size="lg" className="w-full" onClick={handleSignIn} disabled={busy}>
+              {busy ? "Signing in…" : "Continue with Google"}
+            </Button>
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            <p className="text-xs text-muted-foreground">
+              Only members of your household can access your records.
+            </p>
+          </>
+        )}
       </div>
     </main>
   );

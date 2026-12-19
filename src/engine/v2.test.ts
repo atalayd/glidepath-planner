@@ -135,6 +135,33 @@ describe("lots: per-purchase promo windows", () => {
     expect(monthCard(result, 0, "lotcard").balanceCents).toBe(350_00);
     expect(monthCard(result, 0, "plain").balanceCents).toBe(450_00);
   });
+
+  it("rechecks other deadlines when a freed payment clears one promo on a card", () => {
+    const p = plan({
+      cards: [
+        card({ id: "paid", plannedPaymentCents: 200_00 }),
+        card({
+          id: "store",
+          balanceCents: 550_00,
+          lots: [
+            { id: "lamp", label: "Lamp", principalCents: 50_00, promoEndMonth: "2026-07" },
+            { id: "sofa", label: "Sofa", principalCents: 500_00, promoEndMonth: "2026-12" },
+          ],
+        }),
+        card({ id: "other", balanceCents: 350_00, promoEndMonth: "2026-08" }),
+      ],
+    });
+    const result = simulate(p);
+    // July clears the lamp. The other card needs the rest of July and all of August.
+    expect(monthCard(result, 0, "store").paymentCents).toBe(50_00);
+    expect(monthCard(result, 0, "other").paymentCents).toBe(150_00);
+    expect(summaryOf(result, "other").payoffMonth).toBe("2026-08");
+    expect(requiredPaymentCents(p, "other")).toBe(0);
+    expect(result.alerts).toEqual([]);
+
+    const manual = simulate({ ...p, strategy: "manual", manualPriority: ["store"] });
+    expect(monthCard(manual, 0, "store").paymentCents).toBe(200_00);
+  });
 });
 
 describe("events: planned purchases, cards, loans, changes", () => {
@@ -203,7 +230,7 @@ describe("events: planned purchases, cards, loans, changes", () => {
           event({
             kind: "new-card",
             id: "bf",
-            label: "Best Buy financing",
+            label: "Store financing",
             startMonth: "2026-10",
             amountCents: 1_200_00,
             promoMonths: 12,
@@ -407,7 +434,7 @@ describe("review fixes: events and termination", () => {
           {
             kind: "new-card",
             id: "bb",
-            label: "Best Buy card",
+            label: "Store card",
             startMonth: "2026-09",
             amountCents: 0,
             promoMonths: null,
@@ -522,6 +549,39 @@ describe("review fixes: lot arithmetic and card-level status", () => {
 });
 
 describe("per-card start months and monthly budgets", () => {
+  it("does not warn about an unused part of the final payment budget", () => {
+    const result = simulate(
+      plan({
+        incomeCents: 5_100_00,
+        cards: [card({ id: "a", balanceCents: 50_00, plannedPaymentCents: 300_00 })],
+      }),
+    );
+    expect(result.months[0]?.netCashFlowCents).toBe(50_00);
+    expect(result.alerts).toEqual([]);
+  });
+
+  it("includes a one-time payment in the month it causes a shortfall", () => {
+    const result = simulate(
+      plan({
+        incomeCents: 5_200_00,
+        cards: [card({ id: "a", balanceCents: 500_00, plannedPaymentCents: 100_00 })],
+        events: [
+          {
+            kind: "extra-payment",
+            id: "extra",
+            label: "Extra payment",
+            startMonth: "2026-08",
+            amountCents: 300_00,
+          },
+        ],
+      }),
+    );
+    expect(result.months[1]?.netCashFlowCents).toBe(-200_00);
+    expect(result.alerts).toEqual([
+      { type: "negative-cash-flow", monthlyShortfallCents: 200_00, month: "2026-08" },
+    ]);
+  });
+
   it("keeps a future-start card idle until its month", () => {
     const result = simulate(
       plan({

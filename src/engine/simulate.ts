@@ -83,12 +83,14 @@ function allocationOrder(active: SimCard[], plan: PlanInput): SimCard[] {
   });
 }
 
-/** Pay `amount` into the card, filling lots by earliest promo deadline. */
-function payCard(card: SimCard, amount: Cents): Cents {
+/** Pay in deadline order, optionally limiting the payment to one promo window. */
+function payCard(card: SimCard, amount: Cents, deadline?: number | null): Cents {
   let remaining = amount;
   const order = [...card.lots]
     .map((lot, i) => ({ lot, i }))
-    .filter(({ lot }) => lot.balance > 0)
+    .filter(
+      ({ lot }) => lot.balance > 0 && (deadline === undefined || lot.promoEndIndex === deadline),
+    )
     .sort((a, b) => {
       const pa = a.lot.promoEndIndex;
       const pb = b.lot.promoEndIndex;
@@ -323,7 +325,8 @@ function runSim(plan: PlanInput): SimRun {
     while (pool > 0) {
       const target = allocationOrder(started.filter((c) => cardBalance(c) > 0), plan)[0];
       if (!target) break;
-      const pay = payCard(target, Math.min(pool, cardBalance(target)));
+      // Once this promo clears, another card may have the next deadline.
+      const pay = payCard(target, pool, cardDeadline(target));
       pool -= pay;
       payments.set(target.id, (payments.get(target.id) ?? 0) + pay);
     }
@@ -510,29 +513,17 @@ export function simulate(plan: PlanInput): ForecastResult {
     }
   }
 
-  // Scan the FULL schedule horizon, not just the simulated months — a loan or
-  // expense change starting after the debt-free month must still be flagged.
-  // While debt remains, the committed budget is the planned payments of
-  // started cards + extra; once debt-free, those commitments are freed and
-  // only the income/expense schedule matters.
+  // Use actual payments, including lump sums and partial final payments.
+  // Income and expense changes can still cause shortfalls after payoff.
   let worstShortfall = 0;
   let worstMonth: YearMonth | null = null;
   for (let offset = 0; offset < run.horizon; offset++) {
     const monthIndex = startIndex + offset;
-    const committed =
-      offset < run.months.length
-        ? (plan.extraMonthlyCents ?? 0) +
-          run.cards.reduce(
-            (s, c) => (c.startIndex <= monthIndex ? s + c.plannedPayment : s),
-            0,
-          )
-        : 0;
-    const shortfall =
-      (run.income[offset] ?? plan.incomeCents) -
-      (run.expense[offset] ?? plan.expenseCents) -
-      committed;
-    if (shortfall < -worstShortfall) {
-      worstShortfall = -shortfall;
+    const netCashFlow =
+      run.months[offset]?.netCashFlowCents ??
+      (run.income[offset] ?? plan.incomeCents) - (run.expense[offset] ?? plan.expenseCents);
+    if (netCashFlow < -worstShortfall) {
+      worstShortfall = -netCashFlow;
       worstMonth = ymFromIndex(monthIndex);
     }
   }

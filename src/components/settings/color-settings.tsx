@@ -10,10 +10,12 @@ import { cn } from "@/lib/utils";
 const SLOTS = [1, 2, 3, 4, 5] as const;
 
 function SwatchRow({
+  name,
   selected,
   onPick,
   onAuto,
 }: {
+  name: string;
   selected: number | undefined;
   onPick: (slot: number) => void;
   onAuto: () => void;
@@ -24,7 +26,7 @@ function SwatchRow({
         <button
           key={n}
           type="button"
-          aria-label={`Slot ${n}`}
+          aria-label={`${name} color ${n}`}
           aria-pressed={selected === n}
           onClick={() => onPick(n)}
           className={cn(
@@ -36,6 +38,8 @@ function SwatchRow({
       ))}
       <button
         type="button"
+        aria-label={`${name} color auto`}
+        aria-pressed={selected === undefined}
         onClick={onAuto}
         className={cn(
           "ml-1 text-xs transition-colors",
@@ -92,6 +96,7 @@ export function ColorSettings() {
                 <div key={owner} className="flex flex-wrap items-center justify-between gap-2">
                   <OwnerChip owner={owner} />
                   <SwatchRow
+                    name={owner}
                     selected={household.ownerColors?.[owner]}
                     onPick={(slot) => setOwnerSlot(owner, slot)}
                     onAuto={() => setOwnerSlot(owner, null)}
@@ -116,6 +121,8 @@ export function ColorSettings() {
                   <span className="truncate text-sm capitalize">{category}</span>
                 </span>
                 <SwatchRow
+                  // Keys are stored lowercase; the label reads them the way the row shows them.
+                  name={category.charAt(0).toUpperCase() + category.slice(1)}
                   selected={household.categoryColors?.[category]}
                   onPick={(slot) => setCategorySlot(category, slot)}
                   onAuto={() => setCategorySlot(category, null)}

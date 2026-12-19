@@ -50,7 +50,7 @@ export function PayoffCascade({
     return (
       <div className="flex h-64 items-center justify-center text-center">
         <p className="text-sm text-muted-foreground">
-          No active cards — there&apos;s nothing left to cascade.
+          No active cards, so there&apos;s nothing to pass along.
         </p>
       </div>
     );
@@ -159,7 +159,7 @@ export function PayoffCascade({
                 stroke="var(--muted-foreground)"
                 strokeDasharray="3 3"
                 label={{
-                  value: "debt-free",
+                  value: "cards paid off",
                   fill: "var(--muted-foreground)",
                   fontSize: 11,
                   position: "insideTopRight",

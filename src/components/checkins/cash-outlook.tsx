@@ -16,11 +16,13 @@ import { Collapse } from "@/components/ui/collapsible-section";
 import { runningBalance, type BalancePoint } from "@/lib/checkin";
 import { formatCents, formatCentsWhole } from "@/lib/money";
 import type { Checkin } from "@/lib/schemas";
+import { useDrawIn } from "@/components/charts/use-draw-in";
 
 const TICKS = [1, 5, 10, 15, 20, 25, 30];
 
 /** Checking balance stepping through next month's known bills and paychecks. */
 export function CashOutlook({ outlook }: { outlook: Checkin["outlook"] }): ReactElement {
+  const drawIn = useDrawIn();
   const [showAll, setShowAll] = useState(false);
   const { points, low, endCents } = runningBalance(outlook.startCents, outlook.events);
   const rows = [...points, { day: 31, balanceCents: endCents, events: [] }].map((p) => ({
@@ -98,7 +100,7 @@ export function CashOutlook({ outlook }: { outlook: Checkin["outlook"] }): React
               strokeWidth={2}
               dot={false}
               activeDot={{ r: 4 }}
-              isAnimationActive={false}
+              {...drawIn}
             />
             <ReferenceDot
               x={low.day}

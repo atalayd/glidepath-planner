@@ -48,7 +48,9 @@ export default function CheckinsPage(): ReactElement {
         </div>
       )}
 
-      {checkins.loading ? null : current ? (
+      {checkins.error ? (
+        <p role="alert" className="text-sm text-destructive">{checkins.error}</p>
+      ) : checkins.loading ? null : current ? (
         <CheckinReport key={current.month} checkin={current} />
       ) : (
         <p className="rounded-2xl border bg-card py-10 text-center text-sm text-muted-foreground">

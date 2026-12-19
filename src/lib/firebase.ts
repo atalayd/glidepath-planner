@@ -1,7 +1,7 @@
 import { getApps, initializeApp } from "firebase/app";
-import { GoogleAuthProvider, getAuth } from "firebase/auth";
+import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
-import { getFunctions } from "firebase/functions";
+import { getFunctions, httpsCallable, type HttpsCallableOptions } from "firebase/functions";
 
 // Firebase web config is a public identifier set, not a secret — access to
 // data is enforced by Firestore security rules, not by hiding these values.
@@ -14,9 +14,25 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID ?? "",
 };
 
-const app = getApps()[0] ?? initializeApp(firebaseConfig);
+const firebaseConfigured = Boolean(
+  firebaseConfig.apiKey && firebaseConfig.authDomain && firebaseConfig.projectId && firebaseConfig.appId,
+);
 
-export const auth = getAuth(app);
-export const db = getFirestore(app);
-export const functions = getFunctions(app, "us-central1");
-export const googleProvider = new GoogleAuthProvider();
+// A fresh clone has no Firebase project, so it opens the sample household.
+export const demoMode = process.env.NEXT_PUBLIC_DEMO === "true" || !firebaseConfigured;
+
+// Keep Firebase out of static prerendering and the local demo, even if keys are set.
+function firebaseApp() {
+  if (demoMode) throw new Error("Firebase is unavailable in this build.");
+  return getApps()[0] ?? initializeApp(firebaseConfig);
+}
+
+export const getAppAuth = () => getAuth(firebaseApp());
+export const getDatabase = () => getFirestore(firebaseApp());
+
+export function callable<Request, Response>(name: string, options?: HttpsCallableOptions) {
+  return async (request: Request) => {
+    const functions = getFunctions(firebaseApp(), "us-central1");
+    return httpsCallable<Request, Response>(functions, name, options)(request);
+  };
+}

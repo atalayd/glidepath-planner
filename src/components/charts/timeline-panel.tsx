@@ -18,13 +18,13 @@ const TIMELINE_VIEWS = [
     id: "gantt",
     label: "Gantt",
     icon: ChartNoAxesGantt,
-    subtitle: "freed payments cascade to the next 0% deadline",
+    subtitle: "when a card is paid off, its payment moves to the next card",
   },
   {
     id: "cascade",
-    label: "Cascade",
+    label: "Payment flow",
     icon: ChartArea,
-    subtitle: "each band is one card's monthly payment — watch it cascade",
+    subtitle: "each band is one card's monthly payment as it passes to the next card",
   },
   {
     id: "milestones",
@@ -122,7 +122,8 @@ export function TimelinePanel({
       <Reveal key={view.id}>
         {view.id === "gantt" && (
           <div className="overflow-x-auto">
-            <div className="min-w-[720px]">
+            {/* From md the bars carry their balance label and need this width; below md the rows are compact. */}
+            <div className="md:min-w-[580px]">
               <PayoffTimeline
                 plan={plan}
                 result={result}

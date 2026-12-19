@@ -1,40 +1,43 @@
 "use client";
 
-import type { FirestoreDataConverter } from "firebase/firestore";
-import { collection, onSnapshot, query } from "firebase/firestore";
+import { collection, onSnapshot, type FirestoreDataConverter } from "firebase/firestore";
 import { useEffect, useState } from "react";
-import { db } from "@/lib/firebase";
+import { watchDemo, type DemoCollection, type DemoRow } from "@/lib/demo";
+import { demoMode, getDatabase } from "@/lib/firebase";
 
-/** Live-subscribes to households/{hid}/{name}; docs validated by the converter. */
-export function useCollection<T extends { id: string }>(
+/** Scope each result to the household that requested it, even during a sign-in change. */
+export function useCollection<K extends DemoCollection>(
   householdId: string | null,
-  name: | "debts"
-    | "incomes"
-    | "expenses"
-    | "tags"
-    | "planned"
-    | "accounts"
-    | "snapshots"
-    | "checkins",
-  dataConverter: FirestoreDataConverter<T>,
-): { data: T[]; loading: boolean } {
-  const [data, setData] = useState<T[]>([]);
-  const [loading, setLoading] = useState(true);
+  name: K,
+  dataConverter: FirestoreDataConverter<DemoRow<K>>,
+): { data: DemoRow<K>[]; loading: boolean; error: string | null } {
+  const [result, setResult] = useState<{
+    householdId: string;
+    name: K;
+    data: DemoRow<K>[];
+    error: string | null;
+  } | null>(null);
 
   useEffect(() => {
-    if (!householdId) {
-      setData([]);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    const ref = collection(db, "households", householdId, name).withConverter(dataConverter);
-    return onSnapshot(query(ref), (snapshot) => {
-      setData(snapshot.docs.map((d) => d.data()));
-      setLoading(false);
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- converters are module singletons
-  }, [householdId, name]);
+    if (!householdId) return;
+    const receive = (data: DemoRow<K>[]) =>
+      setResult({ householdId, name, data, error: null });
+    if (demoMode) return watchDemo(name, receive);
 
-  return { data, loading };
+    const fail = () =>
+      setResult({ householdId, name, data: [], error: `Could not load ${name}.` });
+    const ref = collection(getDatabase(), "households", householdId, name).withConverter(dataConverter);
+    return onSnapshot(ref, (snapshot) => {
+      try {
+        receive(snapshot.docs.map((d) => d.data()));
+      } catch {
+        fail();
+      }
+    }, fail);
+  }, [householdId, name, dataConverter]);
+
+  if (!result || result.householdId !== householdId || result.name !== name) {
+    return { data: [], loading: !!householdId, error: null };
+  }
+  return { data: result.data, loading: false, error: result.error };
 }
