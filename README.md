@@ -79,7 +79,7 @@ npm --prefix functions ci
 npm --prefix functions run build
 ```
 
-On Node 24 the functions install warns that it expects Node 22, the version Cloud Functions runs. The install and the build still finish.
+On Node 24 the functions install warns that it expects Node 22, the version Cloud Functions runs. The install and the build still finish. It also prints two deprecation notices and 7 moderate audit findings, all from packages that firebase-admin 13 pulls in (uuid 9 and node-domexception). npm's fix for the audit findings is firebase-admin 14, a major upgrade this repo hasn't made yet.
 
 ## Good to know
 
